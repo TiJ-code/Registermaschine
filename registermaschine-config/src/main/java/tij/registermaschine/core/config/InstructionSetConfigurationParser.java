@@ -18,6 +18,16 @@ import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
+/**
+ * Parses instruction-set XML files and registers their instructions.
+ *
+ * <p>The parser reads the file, applies any required migration, validates
+ * the resulting document against the bundled instruction-set DTD, and delegates
+ * instruction, option, external-device, and macro parsing to the corresponding parsers.</p>
+ *
+ * @since 2.0.0
+ * @author TiJ
+ */
 public final class InstructionSetConfigurationParser {
     private static final ILogger LOGGER = LoggerFactory.getLogger(InstructionSetConfigurationParser.class);
 
@@ -26,6 +36,14 @@ public final class InstructionSetConfigurationParser {
     private final IConfigParser externalDeviceParser = new ExternalDeviceParser();
     private final IConfigParser macroParser = new ConditionMacroParser();
 
+    /**
+     * Parses an instruction-set file and registers its instructions.
+     *
+     * @param filePath path to the instruction-set XML file
+     * @param instructionSet target instruction set
+     * @throws ConfigurationParseException if reading, migration, validation, or
+     *                                     registration fails
+     */
     public void parse(Path filePath, IInstructionSet instructionSet) {
         try (InputStream input = Files.newInputStream(filePath)) {
             Document document = ConfigurationXml.parseWithoutValidation(input);
@@ -55,6 +73,12 @@ public final class InstructionSetConfigurationParser {
         }
     }
 
+    /**
+     * Registers a listener for instruction or instruction-option parsing events.
+     *
+     * @param target a supported instruction parser target identifier
+     * @param listener listener to register
+     */
     public void addListenerToTarget(String target, IConfigEventListener listener) {
         LOGGER.trace("Registering listener {} to target {}", listener, target);
 

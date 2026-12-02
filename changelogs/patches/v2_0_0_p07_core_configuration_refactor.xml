@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<patch version="1">
+    <topic name="default">
+        <component ref="core">
+            <category ref="additions">
+                <entry>immutable CoreConfiguration snapshots and standalone loading of core configuration files</entry>
+            </category>
+            <category ref="refactorings">
+                <entry>core configuration loading, initialisation, instruction-set parsing, and XML utilities behind the CoreConfigParser into separate classes</entry>
+                <entry>core configuration validation to use bundled XSD</entry>
+            </category>
+        </component>
+    </topic>
+</patch>

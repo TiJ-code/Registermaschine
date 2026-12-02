@@ -24,6 +24,18 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
 
+/**
+ * Performs one-time initialisation of core configuration and related parsers.
+ *
+ * <p>Initialisation copies the bundled default configuration when needed,
+ * loads and applies its values, fires custom configuration events, runs
+ * build-in and caller-supplied parsers, and optionally loads default condition
+ * macros. Calls to {@link #init(IConfigParser...)} are thread-safe and
+ * subsequent calls do not initialise the core again.</p>
+ *
+ * @since 2.0.0
+ * @author TiJ
+ */
 public final class CoreConfigurationInitialiser {
     private static final ILogger LOGGER = LoggerFactory.getLogger(CoreConfigurationInitialiser.class);
 
@@ -51,6 +63,12 @@ public final class CoreConfigurationInitialiser {
         this.instructionSetParser = Objects.requireNonNull(instructionSetParser);
     }
 
+    /**
+     * Initialises the core configuration once.
+     *
+     * @param postConfigParsers optional parses to run after the built-in parsers
+     * @throws ConfigurationParseException if loading or applying configuration fails
+     */
     public void init(IConfigParser... postConfigParsers)
             throws ConfigurationParseException {
         if (initialized) {
@@ -101,6 +119,12 @@ public final class CoreConfigurationInitialiser {
         }
     }
 
+    /**
+     * Returns the configuration applied during initialisation.
+     *
+     * @return initialised configuration
+     * @throws IllegalStateException if initialisation has not completed
+     */
     public CoreConfiguration getInitializedConfiguration() {
         CoreConfiguration configuration = initializedConfiguration;
         if (configuration == null) {
@@ -111,6 +135,14 @@ public final class CoreConfigurationInitialiser {
         return configuration;
     }
 
+    /**
+     * Parses an instruction-set file after core initialisation.
+     *
+     * @param fileName instruction-set file name or path
+     * @param instructionSet target instruction set
+     * @throws IllegalStateException if core initialisation has not run
+     * @throws ConfigurationParseException if core initialisation has not run
+     */
     public void parseInstructionSet(String fileName, IInstructionSet instructionSet)
             throws ConfigurationParseException {
         if (!initialized) {
@@ -123,10 +155,13 @@ public final class CoreConfigurationInitialiser {
         instructionSetParser.parse(resolveInstructionPath(fileName), instructionSet);
     }
 
-    public void addListenerToTarget(
-            String target,
-            IConfigEventListener listener
-    ) {
+    /**
+     * Registers a listener for a configuration or instruction-set parser target.
+     *
+     * @param target one of the supported parser target identifiers
+     * @param listener listener to register
+     */
+    public void addListenerToTarget(String target, IConfigEventListener listener) {
         if (CoreConfigParser.PARSER_CONFIGURATION.equals(target)) {
             settingsEventParser.addListener(listener);
         } else {
@@ -134,6 +169,12 @@ public final class CoreConfigurationInitialiser {
         }
     }
 
+    /**
+     * Sets the root directory used for user-editable configuration files.
+     *
+     * @param customPath custom root directory. Supplying {@code null} uses path relative
+     *                   to the working directory
+     */
     public void setCustomRootPath(Path customPath) {
         LOGGER.trace("Setting custom root path to {}", customPath);
         rootPath = customPath;

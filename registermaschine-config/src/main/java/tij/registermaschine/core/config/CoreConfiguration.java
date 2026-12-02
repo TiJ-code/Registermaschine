@@ -4,6 +4,28 @@ import java.nio.file.Path;
 import java.util.Map;
 import java.util.Objects;
 
+/**
+ * Immutable snapshot of the values loaded from a core configuration file.
+ *
+ * <p>The snapshot contains machine limits, configuration directories, compilation
+ * factory identifiers, and custom configuration values. The custom-values map
+ * is defensively copied and cannot be modified through this record.</p>
+ *
+ * @param configurationFile path of the configuration file that was loaded
+ * @param registers number of registers configured for the machine
+ * @param maxJumps maximum number of jumps allowed in a program
+ * @param pluginDirectory path to the directory used to locate plugins
+ * @param loggerDirectory path to the directory used for log output
+ * @param lexerFactory identifier for the lexer factory to use
+ * @param parserFactory identifier for the parser factory to use
+ * @param compilerFactory identifier for the compiler factory to use
+ * @param tokenFactory identifier for the token factory to use
+ * @param compiledInstructionFactory identifier for the compiled instruction factory to use
+ * @param customValues custom configuration values
+ *
+ * @since 2.0.0
+ * @author TiJ
+ */
 public record CoreConfiguration(
         Path configurationFile,
         int registers,

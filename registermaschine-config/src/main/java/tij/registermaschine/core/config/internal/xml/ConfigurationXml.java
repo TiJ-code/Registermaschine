@@ -29,6 +29,17 @@ import java.io.StringWriter;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 
+/**
+ * XML parsing and validation utilities for core configuration resources.
+ *
+ * <p>Core configuration documents are validated against the bundled XSD.
+ * Instruction-set and condition-macro documents use bundled DTD resources.
+ * Parser that do not validate immediately are configured to avoid loading
+ * external DTDs and entities.</p>
+ *
+ * @since 2.0.0
+ * @author TiJ
+ */
 public final class ConfigurationXml {
     private static final ILogger LOGGER = LoggerFactory.getLogger(ConfigurationXml.class);
     private static final String CONFIGURATION_SCHEMA = "/configuration.xsd";
@@ -38,6 +49,13 @@ public final class ConfigurationXml {
 
     private ConfigurationXml() {}
 
+    /**
+     * Parses and validates a core configuration file against the bundled XSD.
+     *
+     * @param configurationFile path to the configuration file
+     * @return parsed XML document
+     * @throws Exception if the schema is missing, parsing fails, or validation fails
+     */
     public static Document parseConfiguration(Path configurationFile) throws Exception {
         Schema schema;
         try (InputStream schemaInput = ConfigurationXml.class.getResourceAsStream(CONFIGURATION_SCHEMA)) {
@@ -84,6 +102,15 @@ public final class ConfigurationXml {
         return builder.parse(configurationFile.toFile());
     }
 
+    /**
+     * Parses XML from a stream without schema or DTD validation.
+     *
+     * @param input XML input stream
+     * @return parsed XML document
+     * @throws IOException if reading fails
+     * @throws ParserConfigurationException if a secure parser cannot be configured
+     * @throws SAXException if the XML is malformed
+     */
     public static Document parseWithoutValidation(InputStream input)
             throws IOException, ParserConfigurationException, SAXException {
         DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
@@ -112,6 +139,12 @@ public final class ConfigurationXml {
         return factory.newDocumentBuilder().parse(input);
     }
 
+    /**
+     * Validates a document using the bundled instruction-set DTD.
+     *
+     * @param document document to validate
+     * @throws Exception if transformation or DTD validation fails
+     */
     public static void validateWithDtd(Document document) throws Exception {
         TransformerFactory transformerFactory = TransformerFactory.newInstance();
         Transformer transformer = transformerFactory.newTransformer();
@@ -125,6 +158,13 @@ public final class ConfigurationXml {
         parseWithDtd(new ByteArrayInputStream(xml));
     }
 
+    /**
+     * Parses XML from a stream using its bundled DTD resource.
+     *
+     * @param input XML input stream
+     * @return parsed XML document
+     * @throws Exception if the DTD is missing or the document is invalid
+     */
     public static Document parseWithDtd(InputStream input) throws Exception {
         LOGGER.trace("Parsing XML with DTD");
 
@@ -172,6 +212,12 @@ public final class ConfigurationXml {
         return document;
     }
 
+    /**
+     * Opens a bundled configuration resource.
+     *
+     * @param name resource name
+     * @return resource stream, or {@code null} if the resource is missing
+     */
     public static InputStream getResourceStream(String name) {
         return ConfigurationXml.class.getClassLoader().getResourceAsStream(name);
     }

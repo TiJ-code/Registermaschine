@@ -17,6 +17,17 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.stream.IntStream;
 
+/**
+ * Loads and validates core configuration files.
+ *
+ * <p>The loader validates the XML against the bundled configuration XSD,
+ * converts the document into a {@link CoreConfiguration}, and rejects missing,
+ * duplicate, unsupported, or invalid settings. Relative directory paths
+ * are resolved against the configuration file's directory.</p>
+ *
+ * @since 2.0.0
+ * @author TiJ
+ */
 public final class CoreConfigurationLoader {
     private static final String DEFAULT_PLUGIN_DIRECTORY = "plugins";
     private static final String DEFAULT_LOG_DIRECTORY = "logs";
@@ -28,6 +39,13 @@ public final class CoreConfigurationLoader {
 
     private static final Set<String> MACHINE_SETTINGS = Set.of("registers", "maxJumps");
 
+    /**
+     * Loads a configuration file without applying it to the running core.
+     *
+     * @param configurationFile path to the XML configuration file
+     * @return the parsed immutable configuration
+     * @throws ConfigurationParseException if the file is missing, invalid, or cannot be parsed
+     */
     public CoreConfiguration load(Path configurationFile) {
         return loadDetailed(configurationFile).configuration();
     }
