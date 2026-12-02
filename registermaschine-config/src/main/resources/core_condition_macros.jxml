@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8" ?>
-<!DOCTYPE instruction-set SYSTEM "dtd/instruction_file.v1.dtd">
-<instruction-set>
+<instruction-set version="2">
     <name>CORE CONDITION MACROS</name>
     <conditionMacros internal="true">
         <conditionMacro name="core.conditions.NotEqualsZeroCondition" value="!core.conditions.EqualsZeroCondition"/>

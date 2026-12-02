@@ -2,50 +2,44 @@ package tij.registermaschine.core.config.internal.xml;
 
 import org.w3c.dom.Document;
 import org.xml.sax.ErrorHandler;
-import org.xml.sax.InputSource;
 import org.xml.sax.SAXException;
 import org.xml.sax.SAXParseException;
 import org.xml.sax.helpers.DefaultHandler;
-import tij.registermaschine.api.log.ILogger;
-import tij.registermaschine.api.log.LoggerFactory;
 
 import javax.xml.XMLConstants;
 import javax.xml.parsers.DocumentBuilder;
 import javax.xml.parsers.DocumentBuilderFactory;
 import javax.xml.parsers.ParserConfigurationException;
-import javax.xml.transform.OutputKeys;
-import javax.xml.transform.Transformer;
-import javax.xml.transform.TransformerFactory;
 import javax.xml.transform.dom.DOMSource;
-import javax.xml.transform.stream.StreamResult;
 import javax.xml.transform.stream.StreamSource;
 import javax.xml.validation.Schema;
 import javax.xml.validation.SchemaFactory;
-import java.io.ByteArrayInputStream;
+import javax.xml.validation.Validator;
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.StringReader;
-import java.io.StringWriter;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 
 /**
  * XML parsing and validation utilities for core configuration resources.
  *
  * <p>Core configuration documents are validated against the bundled XSD.
- * Instruction-set and condition-macro documents use bundled DTD resources.
- * Parser that do not validate immediately are configured to avoid loading
- * external DTDs and entities.</p>
+ * Instruction-set documents, including the bundled condition macros, are
+ * validated against the bundled instruction-set XSD. Documents parsed before
+ * validation do not load external DTDs or entities.</p>
  *
  * @since 2.0.0
  * @author TiJ
  */
 public final class ConfigurationXml {
-    private static final ILogger LOGGER = LoggerFactory.getLogger(ConfigurationXml.class);
+    /**
+     * Classpath location of the core configuration schema.
+     */
     private static final String CONFIGURATION_SCHEMA = "/configuration.xsd";
 
-    public static final String DTD_DIRECTORY = "dtd";
-    public static final String DTD_INSTRUCTION_SET = DTD_DIRECTORY + "/instruction_file.dtd";
+    /**
+     * Classpath location of the instruction-set schema.
+     */
+    private static final String INSTRUCTION_SET_SCHEMA = "/instruction_file.xsd";
 
     private ConfigurationXml() {}
 
@@ -119,6 +113,7 @@ public final class ConfigurationXml {
         factory.setNamespaceAware(false);
         factory.setXIncludeAware(false);
         factory.setExpandEntityReferences(false);
+        factory.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
         factory.setFeature(
                 "http://apache.org/xml/features/nonvalidating/load-external-dtd",
                 false
@@ -135,87 +130,65 @@ public final class ConfigurationXml {
                 "http://apache.org/xml/features/validation/dynamic",
                 false
         );
+        factory.setAttribute(XMLConstants.ACCESS_EXTERNAL_DTD, "");
+        factory.setAttribute(XMLConstants.ACCESS_EXTERNAL_SCHEMA, "");
 
         return factory.newDocumentBuilder().parse(input);
     }
 
     /**
-     * Validates a document using the bundled instruction-set DTD.
+     * Validates an instruction-set document against the bundled XSD.
      *
-     * @param document document to validate
-     * @throws Exception if transformation or DTD validation fails
-     */
-    public static void validateWithDtd(Document document) throws Exception {
-        TransformerFactory transformerFactory = TransformerFactory.newInstance();
-        Transformer transformer = transformerFactory.newTransformer();
-        transformer.setOutputProperty(OutputKeys.DOCTYPE_SYSTEM, DTD_INSTRUCTION_SET);
-        transformer.setOutputProperty(OutputKeys.METHOD, "xml");
-
-        StringWriter writer = new StringWriter();
-        transformer.transform(new DOMSource(document), new StreamResult(writer));
-
-        byte[] xml = writer.toString().getBytes(StandardCharsets.UTF_8);
-        parseWithDtd(new ByteArrayInputStream(xml));
-    }
-
-    /**
-     * Parses XML from a stream using its bundled DTD resource.
+     * <p>The document must already have been migrated to the current
+     * instruction-set version. Any DOCTYPE in the document is not used for
+     * validation, and external DTD and schema access are disabled.</p>
      *
-     * @param input XML input stream
-     * @return parsed XML document
-     * @throws Exception if the DTD is missing or the document is invalid
+     * @param document the instruction-set document to validate
+     * @throws IOException if the bundled schema is missing
+     * @throws SAXException if the schema cannot be loaded or the document is invalid
      */
-    public static Document parseWithDtd(InputStream input) throws Exception {
-        LOGGER.trace("Parsing XML with DTD");
+    public static void validateInstructionSet(Document document) throws IOException, SAXException {
+        Schema schema;
 
-        DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
-        factory.setValidating(true);
-        factory.setFeature(
-                "http://apache.org/xml/features/validation/dynamic",
-                true
-        );
-        factory.setIgnoringElementContentWhitespace(true);
+        try (InputStream schemaInput =
+                     ConfigurationXml.class.getResourceAsStream(INSTRUCTION_SET_SCHEMA)) {
+            if (schemaInput == null) {
+                throw new IOException("Bundled instruction-set schema is missing: " + INSTRUCTION_SET_SCHEMA);
+            }
 
-        DocumentBuilder builder = factory.newDocumentBuilder();
-        builder.setErrorHandler(new ErrorHandler() {
+            SchemaFactory schemaFactory = SchemaFactory.newInstance(XMLConstants.W3C_XML_SCHEMA_NS_URI);
+            schemaFactory.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
+            schemaFactory.setProperty(XMLConstants.ACCESS_EXTERNAL_DTD, "");
+            schemaFactory.setProperty(XMLConstants.ACCESS_EXTERNAL_SCHEMA, "");
+
+            schema = schemaFactory.newSchema(new StreamSource(schemaInput));
+        }
+
+        Validator validator = schema.newValidator();
+        validator.setProperty(XMLConstants.ACCESS_EXTERNAL_DTD, "");
+        validator.setProperty(XMLConstants.ACCESS_EXTERNAL_SCHEMA, "");
+        validator.setErrorHandler(new ErrorHandler() {
             @Override
-            public void warning(SAXParseException exception) {}
+            public void warning(SAXParseException e) throws SAXException {}
 
             @Override
-            public void error(SAXParseException exception) throws SAXException {
-                throw exception;
+            public void error(SAXParseException e) throws SAXException {
+                throw e;
             }
 
             @Override
-            public void fatalError(SAXParseException exception) throws SAXException {
-                throw exception;
+            public void fatalError(SAXParseException e) throws SAXException {
+                throw e;
             }
         });
 
-        builder.setEntityResolver((publicId, systemId) -> {
-            if (systemId == null) {
-                return new InputSource(new StringReader(""));
-            }
-
-            String dtdFile = systemId.substring(systemId.lastIndexOf('/') + 1);
-            String resource = "/%s/%s".formatted(DTD_DIRECTORY, dtdFile);
-            InputStream dtdInput = ConfigurationXml.class.getResourceAsStream(resource);
-            if (dtdInput == null) {
-                throw new SAXException("Bundled DTD is missing: " + resource);
-            }
-
-            return new InputSource(dtdInput);
-        });
-
-        Document document = builder.parse(input);
-        LOGGER.trace("XML parsing complete for DTD");
-        return document;
+        validator.validate(new DOMSource(document));
     }
 
     /**
      * Opens a bundled configuration resource.
      *
-     * @param name resource name
+     * @param name resource name relative to the classpath root
      * @return resource stream, or {@code null} if the resource is missing
      */
     public static InputStream getResourceStream(String name) {

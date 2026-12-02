@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<patch version="1">
+    <topic name="default">
+        <component ref="core">
+            <category name="refactorings">
+                <entry>instruction-set and bundled condition-macro validation to use the bundled XSD instead of DTDs</entry>
+                <entry>version-1 instruction-set migration to validate migrated documents before saving them, while retaining the original as a backup</entry>
+            </category>
+        </component>
+    </topic>
+</patch>

@@ -37,9 +37,19 @@ import java.util.Objects;
  * @author TiJ
  */
 public final class CoreConfigurationInitialiser {
+    /**
+     * Logger used for core configuration initialization diagnostics.
+     */
     private static final ILogger LOGGER = LoggerFactory.getLogger(CoreConfigurationInitialiser.class);
 
+    /**
+     * Classpath and filesystem name of the core configuration file.
+     */
     private static final String CONFIGURATION_FILE = "configuration.jxml";
+
+    /**
+     * Classpath name of the bundled condition-macro instruction set.
+     */
     private static final String DEFAULT_CONDITION_MACROS_FILE =
             "core_condition_macros.jxml";
 
@@ -66,7 +76,7 @@ public final class CoreConfigurationInitialiser {
     /**
      * Initialises the core configuration once.
      *
-     * @param postConfigParsers optional parses to run after the built-in parsers
+     * @param postConfigParsers optional parsers to run after the built-in parsers
      * @throws ConfigurationParseException if loading or applying configuration fails
      */
     public void init(IConfigParser... postConfigParsers)
@@ -141,7 +151,8 @@ public final class CoreConfigurationInitialiser {
      * @param fileName instruction-set file name or path
      * @param instructionSet target instruction set
      * @throws IllegalStateException if core initialisation has not run
-     * @throws ConfigurationParseException if core initialisation has not run
+     * @throws ConfigurationParseException if the instruction file cannot be
+     *         resolved or parsed
      */
     public void parseInstructionSet(String fileName, IInstructionSet instructionSet)
             throws ConfigurationParseException {
@@ -270,6 +281,12 @@ public final class CoreConfigurationInitialiser {
         );
     }
 
+    /**
+     * Loads and validates the bundled condition macros before parsing them.
+     *
+     * @throws ConfigurationParseException if the resource is missing, invalid,
+     *         or cannot be parsed
+     */
     private void loadDefaultMacros() {
         LOGGER.debug(
                 "Loading default condition macros from {}",
@@ -285,7 +302,8 @@ public final class CoreConfigurationInitialiser {
                 );
             }
 
-            Document document = ConfigurationXml.parseWithDtd(input);
+            Document document = ConfigurationXml.parseWithoutValidation(input);
+            ConfigurationXml.validateInstructionSet(document);
             macroParser.parseConfig(document);
             LOGGER.info("Default condition macros loaded successfully");
         } catch (Exception e) {

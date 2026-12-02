@@ -1,17 +1,16 @@
 package tij.registermaschine.core.config.internal.migration;
 
-import tij.registermaschine.core.config.internal.XmlConstants;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 import org.w3c.dom.Node;
 import org.w3c.dom.NodeList;
+import tij.registermaschine.core.config.internal.XmlConstants;
 
 import javax.xml.transform.OutputKeys;
 import javax.xml.transform.Transformer;
 import javax.xml.transform.TransformerFactory;
 import javax.xml.transform.dom.DOMSource;
 import javax.xml.transform.stream.StreamResult;
-import java.io.File;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.nio.file.Files;
@@ -40,37 +39,36 @@ import java.util.Map;
  */
 public final class InstructionSetMigrator {
     /**
+     * Maps built-in instruction implementations from version 1 to their
+     * version-2 step-handler implementations.
+     */
+    private static final Map<String, String> CORE_INSTRUCTION_HANDLER_MAPPING = Map.of(
+            "dk.tij.registermaschine.instructions.AdditionInstruction", "dk.tij.registermaschine.instructions.AdditionStepHandler",
+            "dk.tij.registermaschine.instructions.SubtractionInstruction", "dk.tij.registermaschine.instructions.SubtractionStepHandler",
+            "dk.tij.registermaschine.instructions.MultiplicationInstruction", "dk.tij.registermaschine.instructions.MultiplicationStepHandler",
+            "dk.tij.registermaschine.instructions.DivisionInstruction", "dk.tij.registermaschine.instructions.DivisionStepHandler",
+            "dk.tij.registermaschine.instructions.HaltInstruction", "dk.tij.registermaschine.instructions.HaltStepHandler",
+            "dk.tij.registermaschine.instructions.InputInstruction", "dk.tij.registermaschine.instructions.InputStepHandler",
+            "dk.tij.registermaschine.instructions.OutputInstruction", "dk.tij.registermaschine.instructions.OutputStepHandler",
+            "dk.tij.registermaschine.instructions.JumpInstruction", "dk.tij.registermaschine.instructions.JumpStepHandler",
+            "dk.tij.registermaschine.instructions.MoveInstruction", "dk.tij.registermaschine.instructions.MoveStepHandler"
+    );
+
+    /**
      * Private constructor to prevent instantiation.
      */
     private InstructionSetMigrator() {}
 
     /**
-     * Migrates the given instruction set document if needed and stores it back
-     * to the specified path. Creates a backup of the original file and deletes
-     * it if no migration occurred.
-     *
-     * @param doc the DOM document representing the instruction set
-     * @param path the file path of the instruction set XML
-     */
-    public static void migrateAndStoreIfNeeded(Document doc, Path path) {
-        backupOldFile(path);
-        boolean migrationHappened = migrateIfNeeded(doc);
-
-        if (migrationHappened) {
-            writeDocument(doc, path);
-        } else {
-            deleteBackupFile(path);
-        }
-    }
-
-    /**
-     * Determines whether migration is needed for the document, and performs
-     * migration if required.
+     * Migrates an older instruction-set document to the current version when
+     * necessary.
      *
      * @param doc the DOM document
-     * @return {@code true} if migration was performed; {@code false} if the document already up-to-date
+     * @return {@code true} if the document was migrated; {@code false} if it
+     *         already uses the current or a newer version
+     * @throws NumberFormatException if the version attribute is not an integer
      */
-    private static boolean migrateIfNeeded(Document doc) {
+    public static boolean migrateIfNeeded(Document doc) {
         Element root = doc.getDocumentElement();
 
         if (root.hasAttribute(XmlConstants.ATTRIBUTE_INSTRUCTION_SET_VERSION)) {
@@ -85,9 +83,24 @@ public final class InstructionSetMigrator {
     }
 
     /**
-     * Creates backup of the given file with the {@code .old} extension.
+     * Stores a successfully validated migrated document, keeping the original
+     * file as a {@code .old} backup.
+     *
+     * @param doc the migrated instruction-set document
+     * @param path the path of the original instruction-set file
+     * @throws RuntimeException if the original file cannot be backed up or the
+     *         migrated document cannot be written
+     */
+    public static void storeMigratedDocument(Document doc, Path path) {
+        backupOldFile(path);
+        writeDocument(doc, path);
+    }
+
+    /**
+     * Creates a backup of the given file with the {@code .old} extension.
      *
      * @param path the path of the file to back up
+     * @throws RuntimeException if the file cannot be copied
      */
     private static void backupOldFile(Path path) {
         try {
@@ -98,22 +111,11 @@ public final class InstructionSetMigrator {
     }
 
     /**
-     * Deletes the backup file corresponding to the given path.
-     *
-     * @param path the original file path whose backup should be deleted
-     */
-    private static void deleteBackupFile(Path path) {
-        File backupFile = new File(Path.of(path + ".old").toUri());
-        if (backupFile.exists()) {
-            backupFile.delete();
-        }
-    }
-
-    /**
-     * Writes the DOM document to the specified file path using pretty-printing
+     * Writes the DOM document to the specified file path using pretty printing.
      *
      * @param doc the DOM document to write
      * @param path the file path to write to
+     * @throws RuntimeException if the document cannot be transformed or written
      */
     private static void writeDocument(Document doc, Path path) {
         try {
@@ -145,18 +147,6 @@ public final class InstructionSetMigrator {
      * @param root the root element of the instruction set
      */
     private static void migrateV1toV2(Document doc, Element root) {
-        final Map<String, String> coreInstructionHandlerMapping = Map.of(
-                "dk.tij.registermaschine.instructions.AdditionInstruction", "dk.tij.registermaschine.instructions.AdditionStepHandler",
-                "dk.tij.registermaschine.instructions.SubtractionInstruction", "dk.tij.registermaschine.instructions.SubtractionStepHandler",
-                "dk.tij.registermaschine.instructions.MultiplicationInstruction", "dk.tij.registermaschine.instructions.MultiplicationStepHandler",
-                "dk.tij.registermaschine.instructions.DivisionInstruction", "dk.tij.registermaschine.instructions.DivisionStepHandler",
-                "dk.tij.registermaschine.instructions.HaltInstruction", "dk.tij.registermaschine.instructions.HaltStepHandler",
-                "dk.tij.registermaschine.instructions.InputInstruction", "dk.tij.registermaschine.instructions.InputStepHandler",
-                "dk.tij.registermaschine.instructions.OutputInstruction", "dk.tij.registermaschine.instructions.OutputStepHandler",
-                "dk.tij.registermaschine.instructions.JumpInstruction", "dk.tij.registermaschine.instructions.JumpStepHandler",
-                "dk.tij.registermaschine.instructions.MoveInstruction", "dk.tij.registermaschine.instructions.MoveStepHandler"
-        );
-
         NodeList instructions = root.getElementsByTagName(XmlConstants.TAG_INSTRUCTION);
 
         for (int i = 0; i < instructions.getLength(); i++) {
@@ -164,8 +154,8 @@ public final class InstructionSetMigrator {
 
             String handler = instruction.getAttribute(XmlConstants.ATTRIBUTE_INSTRUCTION_HANDLER);
 
-            if (coreInstructionHandlerMapping.containsKey(handler)) {
-                handler = coreInstructionHandlerMapping.get(handler);
+            if (CORE_INSTRUCTION_HANDLER_MAPPING.containsKey(handler)) {
+                handler = CORE_INSTRUCTION_HANDLER_MAPPING.get(handler);
             }
 
             String condition = instruction.getAttribute(XmlConstants.ATTRIBUTE_INSTRUCTION_CONDITION);

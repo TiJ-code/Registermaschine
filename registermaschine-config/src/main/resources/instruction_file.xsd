@@ -1,0 +1,167 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema">
+    <xs:simpleType name="TextBoolean">
+        <xs:restriction base="xs:string">
+            <xs:enumeration value="true"/>
+            <xs:enumeration value="false"/>
+        </xs:restriction>
+    </xs:simpleType>
+
+    <xs:simpleType name="XmlName">
+        <xs:restriction base="xs:string">
+            <xs:pattern value="\i\c*"/>
+        </xs:restriction>
+    </xs:simpleType>
+
+    <xs:simpleType name="OperandType">
+        <xs:restriction base="xs:string">
+            <xs:enumeration value="register"/>
+            <xs:enumeration value="immediate"/>
+            <xs:enumeration value="label"/>
+        </xs:restriction>
+    </xs:simpleType>
+
+    <xs:simpleType name="OperandConcept">
+        <xs:restriction base="xs:string">
+            <xs:enumeration value="result"/>
+            <xs:enumeration value="operand"/>
+            <xs:enumeration value="target"/>
+        </xs:restriction>
+    </xs:simpleType>
+
+    <xs:simpleType name="SizeUnit">
+        <xs:restriction base="xs:string">
+            <xs:enumeration value="B"/>
+            <xs:enumeration value="KB"/>
+            <xs:enumeration value="MB"/>
+        </xs:restriction>
+    </xs:simpleType>
+
+    <xs:element name="instruction-set">
+        <xs:complexType>
+            <xs:sequence>
+                <xs:element name="name" type="xs:string"/>
+
+                <xs:element name="options" minOccurs="0">
+                    <xs:complexType>
+                        <xs:sequence>
+                            <xs:element name="option" minOccurs="0" maxOccurs="unbounded">
+                                <xs:complexType>
+                                    <xs:attribute name="id" type="xs:string" use="required"/>
+                                    <xs:attribute name="value" type="TextBoolean" default="true"/>
+                                </xs:complexType>
+                            </xs:element>
+                        </xs:sequence>
+                    </xs:complexType>
+                </xs:element>
+
+                <xs:element name="conditionMacros" minOccurs="0">
+                    <xs:complexType>
+                        <xs:sequence>
+                            <xs:element name="conditionMacro" minOccurs="0" maxOccurs="unbounded">
+                                <xs:complexType>
+                                    <xs:attribute name="name" type="xs:string" use="required"/>
+                                    <xs:attribute name="value" type="xs:string" use="required"/>
+                                </xs:complexType>
+                            </xs:element>
+                        </xs:sequence>
+                        <xs:attribute name="internal" type="TextBoolean" default="false"/>
+                    </xs:complexType>
+                </xs:element>
+
+                <xs:element name="instructions" minOccurs="0">
+                    <xs:complexType>
+                        <xs:sequence>
+                            <xs:element name="instruction" minOccurs="0" maxOccurs="unbounded">
+                                <xs:complexType>
+                                    <xs:sequence>
+                                        <xs:element name="operand" minOccurs="0" maxOccurs="unbounded">
+                                            <xs:complexType>
+                                                <xs:attribute name="name" type="xs:string" use="required"/>
+                                                <xs:attribute name="type" type="OperandType" use="required"/>
+                                                <xs:attribute name="concept" type="OperandConcept" use="required"/>
+                                                <xs:attribute name="implicitValue" type="xs:string"/>
+                                            </xs:complexType>
+                                        </xs:element>
+
+                                        <xs:element name="chain">
+                                            <xs:complexType>
+                                                <xs:sequence>
+                                                    <xs:element name="step" maxOccurs="unbounded">
+                                                        <xs:complexType>
+                                                            <xs:sequence>
+                                                                <xs:element name="in" minOccurs="0" maxOccurs="unbounded">
+                                                                    <xs:complexType>
+                                                                        <xs:attribute name="ref" type="xs:string" use="required"/>
+                                                                    </xs:complexType>
+                                                                </xs:element>
+                                                                <xs:element name="out">
+                                                                    <xs:complexType>
+                                                                        <xs:attribute name="to" type="xs:string"/>
+                                                                    </xs:complexType>
+                                                                </xs:element>
+                                                            </xs:sequence>
+                                                            <xs:attribute name="handler" type="xs:string" use="required"/>
+                                                            <xs:attribute name="condition" type="xs:string"/>
+                                                        </xs:complexType>
+                                                    </xs:element>
+                                                </xs:sequence>
+                                            </xs:complexType>
+                                        </xs:element>
+                                    </xs:sequence>
+                                    <xs:attribute name="id" type="XmlName" use="required"/>
+                                    <xs:attribute name="opcode" type="xs:string" use="required"/>
+                                    <xs:attribute name="description" type="xs:string"/>
+                                    <xs:attribute name="condition" type="xs:string"/>
+                                </xs:complexType>
+                            </xs:element>
+                        </xs:sequence>
+                    </xs:complexType>
+                </xs:element>
+
+                <xs:element name="externalDevices" minOccurs="0">
+                    <xs:complexType>
+                        <xs:sequence>
+                            <xs:element name="device" minOccurs="0" maxOccurs="unbounded">
+                                <xs:complexType>
+                                    <xs:sequence>
+                                        <xs:element name="size" type="SizeType"/>
+                                        <xs:element name="memoryMappings">
+                                            <xs:complexType>
+                                                <xs:sequence>
+                                                    <xs:element name="memoryMapping" minOccurs="0" maxOccurs="unbounded">
+                                                        <xs:complexType>
+                                                            <xs:sequence>
+                                                                <xs:element name="size" type="SizeType"/>
+                                                            </xs:sequence>
+                                                            <xs:attribute name="handler" type="xs:string" use="required"/>
+                                                        </xs:complexType>
+                                                    </xs:element>
+                                                </xs:sequence>
+                                            </xs:complexType>
+                                        </xs:element>
+                                    </xs:sequence>
+                                    <xs:attribute name="handler" type="xs:string" use="required"/>
+                                </xs:complexType>
+                            </xs:element>
+                        </xs:sequence>
+                    </xs:complexType>
+                </xs:element>
+            </xs:sequence>
+            <xs:attribute name="version" use="required" fixed="2"/>
+        </xs:complexType>
+
+        <xs:unique name="uniqueInstructionIds">
+            <xs:selector xpath="instructions/instruction"/>
+            <xs:field xpath="@id"/>
+        </xs:unique>
+    </xs:element>
+
+    <xs:complexType name="SizeType">
+        <xs:simpleContent>
+            <xs:extension base="xs:string">
+                <xs:attribute name="unit" type="SizeUnit" use="required"/>
+            </xs:extension>
+        </xs:simpleContent>
+    </xs:complexType>
+</xs:schema>
