@@ -1,9 +1,16 @@
 <?xml version="1.0" encoding="UTF-8" ?>
-<!DOCTYPE configuration SYSTEM "dtd/configuration.dtd">
-<configuration>
-    <registers>8</registers>
-    <maxJumps>255</maxJumps>
-
+<configuration version="2">
+    <options>
+        <option key="core.load.macros" value="true"/>
+    </options>
+    <machine>
+        <setting key="registers" value="8"/>
+        <setting key="maxJumps" value="255"/>
+    </machine>
+    <paths>
+        <path name="core.plugins" directory="./plugins"/>
+        <path name="core.logger" directory="./logs"/>
+    </paths>
     <compilation>
         <lexer value="core:default"/>
         <parser value="core:default"/>

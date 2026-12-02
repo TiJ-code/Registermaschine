@@ -114,15 +114,14 @@ public final class DefaultLogger implements ILogger {
     /**
      * Configures the directory where log files will be written.
      *
-     * <p>The actual log directory will be a {@code logs} subdirectory
-     * of thje provided path.</p>
+     * <p>The provided path is used as the log directory.</p>
      *
      * @param path the base path
      */
     @Override
     public void setPath(Path path) {
         if (logDir == null) {
-            logDir = path.resolve("logs");
+            logDir = path;
             initWriterIfNeeded();
         }
     }

@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema">
+    <xs:element name="configuration" type="ConfigurationType"/>
+
+    <xs:complexType name="ConfigurationType">
+        <xs:sequence>
+            <xs:element name="options" type="OptionsType"/>
+            <xs:element name="machine" type="MachineType"/>
+            <xs:element name="paths" type="PathsType" minOccurs="0"/>
+            <xs:element name="compilation" type="CompilationType" minOccurs="0"/>
+            <xs:element name="customs" type="CustomsType" minOccurs="0" maxOccurs="1"/>
+        </xs:sequence>
+
+        <xs:attribute name="version" use="required" fixed="2"/>
+    </xs:complexType>
+
+    <xs:complexType name="OptionsType">
+        <xs:sequence>
+            <xs:element name="option" maxOccurs="1" minOccurs="1">
+                <xs:complexType>
+                    <xs:attribute name="key" use="required" type="xs:token"/>
+                    <xs:attribute name="value" use="required" type="xs:token"/>
+                </xs:complexType>
+            </xs:element>
+        </xs:sequence>
+    </xs:complexType>
+
+    <xs:complexType name="MachineType">
+        <xs:sequence>
+            <xs:element name="setting" maxOccurs="unbounded" minOccurs="2">
+                <xs:complexType>
+                    <xs:attribute name="key" use="required" type="xs:token"/>
+                    <xs:attribute name="value" use="required" type="xs:token"/>
+                </xs:complexType>
+            </xs:element>
+        </xs:sequence>
+    </xs:complexType>
+
+    <xs:complexType name="PathsType">
+        <xs:sequence>
+            <xs:element name="path" maxOccurs="unbounded" minOccurs="1">
+                <xs:complexType>
+                    <xs:attribute name="name" use="required" type="xs:token"/>
+                    <xs:attribute name="directory" use="required" type="xs:token"/>
+                </xs:complexType>
+            </xs:element>
+        </xs:sequence>
+    </xs:complexType>
+
+    <xs:complexType name="CompilationType">
+        <xs:sequence>
+            <xs:element name="lexer" minOccurs="0" type="FactorySelectionType"/>
+            <xs:element name="parser" minOccurs="0" type="FactorySelectionType"/>
+            <xs:element name="compiler" minOccurs="0" type="FactorySelectionType"/>
+            <xs:element name="tokenFactory" minOccurs="0" type="FactorySelectionType"/>
+            <xs:element name="compiledInstructionFactory" minOccurs="0" type="FactorySelectionType"/>
+        </xs:sequence>
+    </xs:complexType>
+
+    <xs:complexType name="CustomsType">
+        <xs:sequence>
+            <xs:element name="custom" maxOccurs="unbounded" minOccurs="0">
+                <xs:complexType>
+                    <xs:attribute name="key" use="required" type="xs:token"/>
+                    <xs:attribute name="value" use="required" type="xs:token"/>
+                </xs:complexType>
+            </xs:element>
+        </xs:sequence>
+    </xs:complexType>
+
+    <xs:complexType name="FactorySelectionType">
+        <xs:attribute name="value" type="xs:token" use="required"/>
+    </xs:complexType>
+</xs:schema>
