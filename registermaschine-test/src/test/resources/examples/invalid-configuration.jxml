@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<configuration version="2">
+    <options>
+        <option key="core.load.macros" value="false"/>
+    </options>
+    <machine>
+        <setting key="registers" value="0"/>
+        <setting key="maxJumps" value="255"/>
+    </machine>
+</configuration>

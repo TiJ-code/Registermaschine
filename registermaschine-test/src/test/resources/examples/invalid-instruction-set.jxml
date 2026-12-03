@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<instruction-set version="2">
+    <name>Invalid Regression Fixture</name>
+    <instructions>
+        <instruction id="BROKEN" opcode="1">
+            <operand name="destination" type="register" concept="result"/>
+        </instruction>
+    </instructions>
+</instruction-set>

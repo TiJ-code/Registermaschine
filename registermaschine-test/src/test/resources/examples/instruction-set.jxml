@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<instruction-set version="2">
+    <name>Regression Test Instruction Set</name>
+    <instructions>
+        <instruction id="LOAD" opcode="1" description="Load an immediate value into a register">
+            <operand name="destination" type="register" concept="result"/>
+            <operand name="value" type="immediate" concept="operand"/>
+            <chain>
+                <step handler="tij.registermaschine.test.CoreRuntimeRegressionTest$LoadImmediateHandler">
+                    <in ref="value"/>
+                    <out to="destination"/>
+                </step>
+            </chain>
+        </instruction>
+    </instructions>
+</instruction-set>

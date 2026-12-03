@@ -25,6 +25,7 @@
         <module>registermaschine-compiler</module>
         <module>registermaschine-config</module>
         <module>registermaschine-plugin-loader</module>
+        <module>registermaschine-test</module>
     </modules>
 
     <licenses>
@@ -83,6 +84,11 @@
             <dependency>
                 <groupId>io.github.tij-code.registermaschine</groupId>
                 <artifactId>plugin-loader</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>io.github.tij-code.registermaschine</groupId>
+                <artifactId>registermaschine-test</artifactId>
                 <version>${project.version}</version>
             </dependency>
         </dependencies>

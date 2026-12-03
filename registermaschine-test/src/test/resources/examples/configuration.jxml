@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<configuration version="2">
+    <options>
+        <option key="core.load.macros" value="false"/>
+    </options>
+    <machine>
+        <setting key="registers" value="8"/>
+        <setting key="maxJumps" value="255"/>
+    </machine>
+    <paths>
+        <path name="core.plugins" directory="./plugins"/>
+        <path name="core.logs" directory="./logs"/>
+    </paths>
+    <compilation>
+        <lexer value="core:default"/>
+        <parser value="core:default"/>
+        <compiler value="core:default"/>
+        <tokenFactory value="core:default"/>
+        <compiledInstructionFactory value="core:default"/>
+    </compilation>
+</configuration>

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<patch version="1">
+    <topic name="default">
+        <component ref="core">
+            <category name="additions">
+                <entry>registermaschine-test Maven module with lifecycle tests and example configuration and instruction-set regression fixtures</entry>
+                <entry>end-to-end regression coverage for configuration loading and relative path resolution, instruction-set parsing, source compilation and execution, plus invalid configuration and instruction-set inputs</entry>
+            </category>
+        </component>
+    </topic>
+</patch>
