@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<patch version="1">
+    <topic name="default">
+        <component ref="core">
+            <category name="additions">
+                <entry>RegistermaschineInstance as an AutoCloseable lifecycle API for runtime configuration, component registries, instruction sets, compilation, execution-context creation, and owned-resource cleanup</entry>
+                <entry>StartupOptions for selecting a configuration file and supplying post-configuration parsers</entry>
+            </category>
+        </component>
+    </topic>
+</patch>
