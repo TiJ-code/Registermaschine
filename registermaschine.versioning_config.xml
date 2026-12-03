@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<config version="1">
+    <phase initialId="default">
+        <phase id="default">
+            <name>Default</name>
+            <next/>
+            <formats>
+                <format type="display">
+                    <text>{#numeric-version}[-{!#snapshot}]</text>
+                </format>
+                <format type="file">
+                    <text>{#numeric-version}[-{!#snapshot}]</text>
+                </format>
+            </formats>
+        </phase>
+    </phase>
+    <rules>
+        <rule name="maven" root="pom.xml">
+            <filename regex="^pom\.xml$"/>
+            <version xpath="/project/version"/>
+        </rule>
+        <rule name="maven-child">
+            <filename regex=".*/pom\.xml"/>
+            <version xpath="/project/parent/version"/>
+        </rule>
+    </rules>
+</config>
