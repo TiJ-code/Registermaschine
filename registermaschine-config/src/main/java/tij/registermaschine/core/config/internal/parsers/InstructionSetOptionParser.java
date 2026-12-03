@@ -1,13 +1,15 @@
 package tij.registermaschine.core.config.internal.parsers;
 
+import org.w3c.dom.Document;
+import org.w3c.dom.Element;
+import org.w3c.dom.NodeList;
 import tij.registermaschine.api.config.IConfigParser;
 import tij.registermaschine.api.log.ILogger;
 import tij.registermaschine.api.log.LoggerFactory;
 import tij.registermaschine.core.config.CoreConfig;
 import tij.registermaschine.core.config.internal.XmlConstants;
-import org.w3c.dom.Document;
-import org.w3c.dom.Element;
-import org.w3c.dom.NodeList;
+
+import java.util.Objects;
 
 /**
  * Parses global instruction set options from the XML configuration.
@@ -28,6 +30,11 @@ import org.w3c.dom.NodeList;
  */
 public final class InstructionSetOptionParser implements IConfigParser {
     private static final ILogger log = LoggerFactory.getLogger(InstructionSetOptionParser.class);
+    private final CoreConfig coreConfig;
+
+    public InstructionSetOptionParser(CoreConfig coreConfig) {
+        this.coreConfig = Objects.requireNonNull(coreConfig, "coreConfig");
+    }
 
     /**
      * Parses all {@code <option>} elements from the given XML document and applies
@@ -45,9 +52,12 @@ public final class InstructionSetOptionParser implements IConfigParser {
 
             Element option = (Element) optionsList.item(i);
             if (XmlConstants.INSTR_OPTION_ALLOW_LABELS.equals(option.getAttribute(XmlConstants.ATTRIBUTE_OPTION_ID))) {
-                CoreConfig.ALLOW_LABELS = Boolean.parseBoolean(option.getAttribute(XmlConstants.ATTRIBUTE_OPTION_VALUE));
-                log.info("Parsed allow labels; this instruction set {}allows labels", CoreConfig.ALLOW_LABELS ? "" : "dis");
-                fireEvent(option, CoreConfig.ALLOW_LABELS);
+                boolean allowLabels = Boolean.parseBoolean(
+                        option.getAttribute(XmlConstants.ATTRIBUTE_OPTION_VALUE)
+                );
+                coreConfig.setAllowLabels(allowLabels);
+                log.info("Parsed allow labels; this instruction set {}allows labels", allowLabels ? "" : "dis");
+                fireEvent(option, allowLabels);
             }
         }
     }

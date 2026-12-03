@@ -1,5 +1,9 @@
 package tij.registermaschine.core.config.internal.parsers;
 
+import org.w3c.dom.Document;
+import org.w3c.dom.Element;
+import org.w3c.dom.Node;
+import org.w3c.dom.NodeList;
 import tij.registermaschine.api.compilation.compiling.OperandConcept;
 import tij.registermaschine.api.compilation.compiling.OperandType;
 import tij.registermaschine.api.conditions.ICondition;
@@ -10,19 +14,17 @@ import tij.registermaschine.api.config.model.ConfigStep;
 import tij.registermaschine.api.error.ClassInstantiationException;
 import tij.registermaschine.api.error.ConfigurationParseException;
 import tij.registermaschine.api.instructions.IStepHandler;
+import tij.registermaschine.api.instructions.IStepHandlerRegistry;
 import tij.registermaschine.api.log.ILogger;
 import tij.registermaschine.api.log.LoggerFactory;
 import tij.registermaschine.core.config.CoreConfig;
 import tij.registermaschine.core.config.internal.XmlConstants;
 import tij.registermaschine.core.config.internal.conditions.ConditionBuilder;
 import tij.registermaschine.engine.instructions.ConcreteStepHandlerRegistry;
-import org.w3c.dom.Document;
-import org.w3c.dom.Element;
-import org.w3c.dom.Node;
-import org.w3c.dom.NodeList;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 /**
  * The primary parser for defining the machine's instruction set and global options.
@@ -34,11 +36,16 @@ import java.util.List;
  *     <li>Dynamically instantiates instruction handlers via reflection</li>
  * </ol>
  *
- * @since 1.0.0
  * @author TiJ
+ * @since 1.0.0
  */
 public final class InstructionParser implements IConfigParser {
     private static final ILogger log = LoggerFactory.getLogger(InstructionParser.class);
+    private final CoreConfig coreConfig;
+
+    public InstructionParser(CoreConfig coreConfig) {
+        this.coreConfig = Objects.requireNonNull(coreConfig, "coreConfig");
+    }
 
     /**
      * Parses the global options and the complete list of instructions from the XML
@@ -69,18 +76,18 @@ public final class InstructionParser implements IConfigParser {
         }
 
         log.debug("Moving all parsed instructions to {}", CoreConfig.class.getSimpleName());
-        CoreConfig.INSTRUCTIONS.addAll(instructions);
+        coreConfig.instructions().addAll(instructions);
     }
 
     /**
      * Parses a single instruction element, its operands, and its logic handler
      *
      * @param instructionNode the current instruction node to parse
-     * @param opcode the opcode of this instruction
+     * @param opcode          the opcode of this instruction
      * @return the parsed {@link ConfigInstruction}
      * @throws Exception if the instruction handler could not be parsed
      */
-    private static ConfigInstruction parseInstruction(Node instructionNode, final int opcode)
+    private ConfigInstruction parseInstruction(Node instructionNode, final int opcode)
             throws Exception {
         Element instructionElem = (Element) instructionNode;
         NodeList operandNodes = instructionElem.getElementsByTagName(XmlConstants.TAG_OPERAND);
@@ -117,7 +124,7 @@ public final class InstructionParser implements IConfigParser {
 
         List<ConfigStep> steps = parseChain(instructionElem);
 
-        ICondition condition = ConditionBuilder.build(instructionConditionStr);
+        ICondition condition = buildCondition(instructionConditionStr);
 
         return new ConfigInstruction(instructionMnemonic, instructionDescription, opcode, condition, operands, steps);
     }
@@ -174,7 +181,7 @@ public final class InstructionParser implements IConfigParser {
      * @throws ClassNotFoundException      if a step handler class cannot be resolved
      * @throws IllegalStateException       if handler configuration is invalid
      */
-    private static List<ConfigStep> parseChain(Element instructionElement)
+    private List<ConfigStep> parseChain(Element instructionElement)
             throws ConfigurationParseException, ClassNotFoundException, IllegalStateException {
         NodeList chainNodes = instructionElement.getElementsByTagName(XmlConstants.TAG_CHAIN);
 
@@ -218,12 +225,11 @@ public final class InstructionParser implements IConfigParser {
      *
      * @param stepNode the XML node representing the step
      * @return the parsed {@link ConfigStep}
-     *
      * @throws ConfigurationParseException if the step definition is invalid
      * @throws ClassNotFoundException      if the handler class cannot be found
      * @throws IllegalStateException       if the handler attribute is missing or invalid
      */
-    private static ConfigStep parseStep(Node stepNode)
+    private ConfigStep parseStep(Node stepNode)
             throws ConfigurationParseException, ClassNotFoundException, IllegalStateException {
         Element stepElem = (Element) stepNode;
 
@@ -232,7 +238,7 @@ public final class InstructionParser implements IConfigParser {
 
         Class<? extends IStepHandler> handlerClass = parseInstructionHandler(handlerStr);
 
-        ICondition condition = ConditionBuilder.build(conditionStr);
+        ICondition condition = buildCondition(conditionStr);
 
         NodeList children = stepElem.getChildNodes();
 
@@ -255,7 +261,8 @@ public final class InstructionParser implements IConfigParser {
             }
         }
 
-        IStepHandler handler = CoreConfig.STEP_HANDLER_REGISTRY.getOrCreate(handlerClass, InstructionParser::createInstructionHandler);
+        IStepHandlerRegistry registry = coreConfig.stepHandlerRegistry();
+        IStepHandler handler = registry.getOrCreate(handlerClass, InstructionParser::createInstructionHandler);
 
         return new ConfigStep(handler, condition, inputs, output);
     }
@@ -269,7 +276,7 @@ public final class InstructionParser implements IConfigParser {
      *     <li>{@link OperandConcept#TARGET concept}: Must be a {@link OperandType#LABEL} (defines jump destinations)</li>
      * </ul>
      *
-     * @param type the {@link OperandType} to validate
+     * @param type    the {@link OperandType} to validate
      * @param concept the {@link OperandConcept} to validate
      * @throws ConfigurationParseException if any combination of type and concept are illegal
      */
@@ -315,5 +322,9 @@ public final class InstructionParser implements IConfigParser {
         } catch (Exception e) {
             throw new ClassInstantiationException("Could not instantiate instruction handler class.", e);
         }
+    }
+
+    private ICondition buildCondition(String condition) {
+        return ConditionBuilder.build(condition, coreConfig.conditionMacros());
     }
 }

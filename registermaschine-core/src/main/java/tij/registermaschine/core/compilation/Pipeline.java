@@ -13,17 +13,16 @@ import tij.registermaschine.api.error.SyntaxErrorException;
 import tij.registermaschine.api.instructions.IInstructionSet;
 import tij.registermaschine.api.log.ILogger;
 import tij.registermaschine.api.log.LoggerFactory;
+import tij.registermaschine.api.registry.ComponentRegistries;
 import tij.registermaschine.api.registry.IFactoryRegistry;
 import tij.registermaschine.core.Components;
-import tij.registermaschine.core.config.CoreConfig;
 
 import java.util.List;
 import java.util.Objects;
 
 /**
- * Compiles source code through lexer, parser and compiler factories in the component registries.
- * Initialise core with {@link tij.registermaschine.core.CoreStartup#init} before using the
- * default selection. Custom factories can be selected by ID for each compilation.
+ * Compiles source code through lexer, parser and compiler factories in component registries.
+ * Each pipeline uses its own registries and instruction set.
  * Stage factories should create fresh instances, since factory-aware stages are configured
  * for each compilation and may otherwise be shared concurrently.
  *
@@ -36,122 +35,55 @@ public final class Pipeline {
      */
     private static final ILogger LOGGER = LoggerFactory.getLogger(Pipeline.class);
 
-    /**
-     * Instruction set used by the global convenience methods, or null until configured.
-     */
-    private static volatile IInstructionSet globalInstructionSet;
+    private final ComponentRegistries registries;
+    private final Selection selection;
+    private final IInstructionSet instructionSet;
 
     /**
-     * Prevents instantiation of this utility class.
+     * Creates an isolated pipeline for one runtime instance.
      */
-    private Pipeline() {
+    public Pipeline(
+            ComponentRegistries registries,
+            Selection selection,
+            IInstructionSet instructionSet
+    ) {
+        this.registries = Objects.requireNonNull(registries, "registries");
+        this.selection = Objects.requireNonNull(selection, "selection");
+        this.instructionSet = Objects.requireNonNull(instructionSet, "instructionSet");
     }
 
     /**
-     * Sets the instruction set used by the global convenience methods.
-     *
-     * @param set instruction set to use
-     * @throws NullPointerException if the set is null
+     * Compiles source using this pipeline's instance-owned registries and instruction set.
      */
-    public static void setGlobalInstructionSet(IInstructionSet set) {
-        globalInstructionSet = Objects.requireNonNull(set, "InstructionSet cannot be null");
-    }
-
-    /**
-     * Compiles with the global instruction set and default selection.
-     *
-     * @param sourceCode source to compile
-     * @return the compiled program
-     * @throws NullPointerException    if no global instruction set has been set
-     * @throws SyntaxErrorException    if parsing fails
-     * @throws DefectPipelineException if a stage cannot be created
-     */
-    public static ICompiledProgram compileWithGlobal(String sourceCode) {
-        return compile(sourceCode, globalInstructionSet);
-    }
-
-    /**
-     * Compiles with the default selection.
-     *
-     * @param sourceCode source to compile
-     * @param set        instruction set to use
-     * @return the compiled program
-     * @throws NullPointerException    if the instruction set is null
-     * @throws SyntaxErrorException    if parsing fails
-     * @throws DefectPipelineException if a stage cannot be created
-     */
-    public static ICompiledProgram compile(String sourceCode, IInstructionSet set)
+    public ICompiledProgram compileConfigured(String sourceCode)
             throws SyntaxErrorException, DefectPipelineException {
-        return compile(sourceCode, set, defaultSelection());
+        return tokenize(sourceCode).parse().compile();
     }
 
-    /**
-     * Compiles with the selected registry factories.
-     *
-     * @param sourceCode source to compile
-     * @param set        instruction set to use
-     * @param selection  factory IDs for the stages
-     * @return the compiled program
-     * @throws NullPointerException    if the instruction set or selection is null
-     * @throws SyntaxErrorException    if parsing fails
-     * @throws DefectPipelineException if a stage cannot be created
-     */
-    public static ICompiledProgram compile(String sourceCode, IInstructionSet set,
-                                           Selection selection)
-            throws SyntaxErrorException, DefectPipelineException {
-        return tokenize(sourceCode, set, selection).parse().compile();
+    /** Tokenizes source code with this pipeline's selected components. */
+    public TokenStage tokenize(String sourceCode) {
+        return tokenize(sourceCode, instructionSet, selection, registries);
     }
 
-    /**
-     * Tokenizes with the global instruction set and default selection.
-     *
-     * @param sourceCode source to tokenize
-     * @return the token stage
-     * @throws NullPointerException    if no global instruction set has been set
-     * @throws DefectPipelineException if the lexer cannot be created
-     */
-    public static TokenStage tokenizeWithGlobal(String sourceCode) {
-        return tokenize(sourceCode, globalInstructionSet);
-    }
-
-    /**
-     * Tokenizes with the default selection.
-     *
-     * @param sourceCode source to tokenize
-     * @param set        instruction set to use
-     * @return the token stage
-     * @throws NullPointerException    if the instruction set is null
-     * @throws DefectPipelineException if the lexer cannot be created
-     */
-    public static TokenStage tokenize(String sourceCode, IInstructionSet set) {
-        return tokenize(sourceCode, set, defaultSelection());
-    }
-
-    /**
-     * Tokenizes with the selected lexer and retains the selection for subsequent stages.
-     *
-     * @param sourceCode source to tokenize
-     * @param set        instruction set to use
-     * @param selection  factory IDs for the stages
-     * @return the token stage
-     * @throws NullPointerException    if the instruction set or selection is null
-     * @throws DefectPipelineException if the lexer or token factory cannot be created,
-     *                                 or the lexer does not support the selected token factory
-     */
-    public static TokenStage tokenize(String sourceCode, IInstructionSet set,
-                                      Selection selection) {
+    private static TokenStage tokenize(
+            String sourceCode,
+            IInstructionSet set,
+            Selection selection,
+            ComponentRegistries registries
+    ) {
         Objects.requireNonNull(set, "InstructionSet cannot be null");
         Objects.requireNonNull(selection, "Selection cannot be null");
+        Objects.requireNonNull(registries, "registries");
 
         LOGGER.debug("Tokenizing source with lexer: {}", selection.lexer());
-        ILexer lexer = create(Components.REGISTRIES.lexers(), selection.lexer());
+        ILexer lexer = create(registries.lexers(), selection.lexer());
         if (lexer instanceof ITokenFactoryAware aware) {
-            aware.setTokenFactory(create(Components.REGISTRIES.tokens(), selection.tokenFactory()));
+            aware.setTokenFactory(create(registries.tokens(), selection.tokenFactory()));
         } else if (!Components.DEFAULT.equals(selection.tokenFactory())) {
             throw new DefectPipelineException(
                     "Selected lexer does not support a custom token factory: " + selection.lexer(), null);
         }
-        return new TokenStage(lexer.tokenize(sourceCode, set), set, selection);
+        return new TokenStage(lexer.tokenize(sourceCode, set), set, selection, registries);
     }
 
     /**
@@ -224,31 +156,18 @@ public final class Pipeline {
     }
 
     /**
-     * Creates the default selection configured by the core XML configuration.
-     *
-     * <p>The values are read when this method is called so configuration parsed
-     * during startup is reflected without requiring static initialisation order.</p>
-     *
-     * @return the configured default factory selection
-     */
-    public static Selection defaultSelection() {
-        return new Selection(
-                CoreConfig.LEXER_FACTORY,
-                CoreConfig.PARSER_FACTORY,
-                CoreConfig.COMPILER_FACTORY,
-                CoreConfig.TOKEN_FACTORY,
-                CoreConfig.COMPILED_INSTRUCTION_FACTORY
-        );
-    }
-
-    /**
      * Tokenization result and context for parsing.
      *
      * @param tokens    tokens produced by the lexer
      * @param set       instruction set used for compilation
      * @param selection factory IDs for the stages
      */
-    public record TokenStage(List<IToken> tokens, IInstructionSet set, Selection selection) {
+    public record TokenStage(
+            List<IToken> tokens,
+            IInstructionSet set,
+            Selection selection,
+            ComponentRegistries registries
+    ) {
         /**
          * Parses the tokens with the selected parser.
          *
@@ -258,8 +177,8 @@ public final class Pipeline {
          */
         public ParseStage parse() throws SyntaxErrorException {
             LOGGER.debug("Parsing tokens with parser: {}", selection.parser());
-            IParser parser = create(Components.REGISTRIES.parsers(), selection.parser());
-            return new ParseStage(parser.parse(tokens), set, selection);
+            IParser parser = create(registries.parsers(), selection.parser());
+            return new ParseStage(parser.parse(tokens), set, selection, registries);
         }
     }
 
@@ -270,7 +189,12 @@ public final class Pipeline {
      * @param set        instruction set used for compilation
      * @param selection  factory IDs for the stages
      */
-    public record ParseStage(ISyntaxTree syntaxTree, IInstructionSet set, Selection selection) {
+    public record ParseStage(
+            ISyntaxTree syntaxTree,
+            IInstructionSet set,
+            Selection selection,
+            ComponentRegistries registries
+    ) {
         /**
          * Compiles the syntax tree with the selected compiler.
          *
@@ -280,11 +204,11 @@ public final class Pipeline {
          */
         public ICompiledProgram compile() {
             LOGGER.debug("Compiling syntax tree with compiler: {}", selection.compiler());
-            ICompiler compiler = create(Components.REGISTRIES.compilers(), selection.compiler());
+            ICompiler compiler = create(registries.compilers(), selection.compiler());
             if (compiler instanceof ICompiledInstructionFactoryAware aware) {
                 aware.setCompiledInstructionFactory(
                         create(
-                                Components.REGISTRIES.compiledInstructions(),
+                                registries.compiledInstructions(),
                                 selection.compiledInstructionFactory()
                         )
                 );

@@ -1,14 +1,16 @@
 package tij.registermaschine.core.config.internal.parsers;
 
+import org.w3c.dom.Document;
+import org.w3c.dom.Element;
+import org.w3c.dom.NodeList;
 import tij.registermaschine.api.config.IConfigParser;
 import tij.registermaschine.api.log.ILogger;
 import tij.registermaschine.api.log.LoggerFactory;
 import tij.registermaschine.core.config.CoreConfig;
 import tij.registermaschine.core.config.internal.XmlConstants;
-import org.w3c.dom.Document;
-import org.w3c.dom.Element;
-import org.w3c.dom.NodeList;
 import tij.registermaschine.core.config.internal.conditions.ConditionBuilder;
+
+import java.util.Objects;
 
 /**
  * Parses macro definitions for logical conditions from the configuration XML.
@@ -23,6 +25,11 @@ import tij.registermaschine.core.config.internal.conditions.ConditionBuilder;
  */
 public final class ConditionMacroParser implements IConfigParser {
     private static final ILogger log = LoggerFactory.getLogger(ConditionMacroParser.class);
+    private final CoreConfig coreConfig;
+
+    public ConditionMacroParser(CoreConfig coreConfig) {
+        this.coreConfig = Objects.requireNonNull(coreConfig, "coreConfig");
+    }
 
     /**
      * Extracts name-value pairs from macro elements in the XML document.
@@ -43,7 +50,7 @@ public final class ConditionMacroParser implements IConfigParser {
 
             if (!name.isEmpty() && !value.isEmpty()) {
                 log.info("Parsing macro @{} with value {}", name, value);
-                CoreConfig.CONDITION_MACROS.put(name, value);
+                coreConfig.conditionMacros().put(name, value);
             }
         }
     }

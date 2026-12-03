@@ -22,17 +22,12 @@ import java.util.function.Function;
  * @author TiJ
  */
 public final class ConcreteStepHandlerRegistry implements IStepHandlerRegistry {
-    private static final IStepHandlerRegistry INSTANCE = new ConcreteStepHandlerRegistry();
-
     /**
      * Internal thread-safe registry mapping handler classes to their instances
      */
     private final Map<Class<? extends IStepHandler>, IStepHandler> REGISTRY = new ConcurrentHashMap<>();
 
-    /**
-     * Private constructor to prevent instantiation.
-     */
-    private ConcreteStepHandlerRegistry() {}
+    public ConcreteStepHandlerRegistry() {}
 
     /**
      * Registers a handler instance for the specified class.
@@ -65,9 +60,5 @@ public final class ConcreteStepHandlerRegistry implements IStepHandlerRegistry {
     public IStepHandler getOrCreate(Class<? extends IStepHandler> clazz,
                                            Function<Class<? extends IStepHandler>, IStepHandler> function) {
         return REGISTRY.computeIfAbsent(clazz, function);
-    }
-
-    public static IStepHandlerRegistry instance() {
-        return INSTANCE;
     }
 }

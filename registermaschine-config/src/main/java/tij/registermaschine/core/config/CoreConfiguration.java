@@ -22,6 +22,7 @@ import java.util.Objects;
  * @param tokenFactory identifier for the token factory to use
  * @param compiledInstructionFactory identifier for the compiled instruction factory to use
  * @param customValues custom configuration values
+ * @param loadDefaultMacros whether built-in condition macros should be loaded
  *
  * @since 2.0.0
  * @author TiJ
@@ -37,8 +38,38 @@ public record CoreConfiguration(
         String compilerFactory,
         String tokenFactory,
         String compiledInstructionFactory,
-        Map<String, String> customValues
+        Map<String, String> customValues,
+        boolean loadDefaultMacros
 ) {
+    public CoreConfiguration(
+            Path configurationFile,
+            int registers,
+            int maxJumps,
+            Path pluginDirectory,
+            Path loggerDirectory,
+            String lexerFactory,
+            String parserFactory,
+            String compilerFactory,
+            String tokenFactory,
+            String compiledInstructionFactory,
+            Map<String, String> customValues
+    ) {
+        this(
+                configurationFile,
+                registers,
+                maxJumps,
+                pluginDirectory,
+                loggerDirectory,
+                lexerFactory,
+                parserFactory,
+                compilerFactory,
+                tokenFactory,
+                compiledInstructionFactory,
+                customValues,
+                true
+        );
+    }
+
     public CoreConfiguration {
         Objects.requireNonNull(configurationFile, "configurationFile");
         Objects.requireNonNull(pluginDirectory, "pluginDirectory");

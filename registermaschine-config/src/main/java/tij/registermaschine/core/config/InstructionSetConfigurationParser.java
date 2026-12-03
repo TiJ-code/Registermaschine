@@ -5,20 +5,25 @@ import org.w3c.dom.Element;
 import org.w3c.dom.NodeList;
 import tij.registermaschine.api.config.IConfigEventListener;
 import tij.registermaschine.api.config.IConfigParser;
+import tij.registermaschine.api.config.model.ConfigInstruction;
 import tij.registermaschine.api.error.ConfigurationParseException;
 import tij.registermaschine.api.instructions.IInstructionSet;
 import tij.registermaschine.api.log.ILogger;
 import tij.registermaschine.api.log.LoggerFactory;
+import tij.registermaschine.core.config.internal.compilation.InstructionPrecompilerStage;
 import tij.registermaschine.core.config.internal.migration.InstructionSetMigrator;
 import tij.registermaschine.core.config.internal.parsers.ConditionMacroParser;
 import tij.registermaschine.core.config.internal.parsers.ExternalDeviceParser;
 import tij.registermaschine.core.config.internal.parsers.InstructionParser;
 import tij.registermaschine.core.config.internal.parsers.InstructionSetOptionParser;
 import tij.registermaschine.core.config.internal.xml.ConfigurationXml;
+import tij.registermaschine.engine.memory.MemoryBus;
 
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
+import java.util.Objects;
 
 /**
  * Parses instruction-set XML files and registers their instructions.
@@ -27,27 +32,41 @@ import java.nio.file.Path;
  * the resulting document against the bundled instruction-set XSD, and delegates
  * instruction, option, external-device, and macro parsing to the corresponding parsers.</p>
  *
- * @since 2.0.0
  * @author TiJ
+ * @since 2.0.0
  */
 public final class InstructionSetConfigurationParser {
+    public static final String PARSER_INSTRUCTIONS = InstructionParser.class.getName();
+    public static final String PARSER_INSTRUCTION_OPTION = InstructionSetOptionParser.class.getName();
+
     /**
      * Logger used for instruction-set parsing diagnostics.
      */
     private static final ILogger LOGGER = LoggerFactory.getLogger(InstructionSetConfigurationParser.class);
 
-    private final IConfigParser instructionParser = new InstructionParser();
-    private final IConfigParser instructionOptionParser = new InstructionSetOptionParser();
-    private final IConfigParser externalDeviceParser = new ExternalDeviceParser();
-    private final IConfigParser macroParser = new ConditionMacroParser();
+    private final CoreConfig coreConfig;
+    private final MemoryBus memoryBus;
+    private final IConfigParser instructionParser;
+    private final IConfigParser instructionOptionParser;
+    private final IConfigParser externalDeviceParser;
+    private final IConfigParser macroParser;
+
+    public InstructionSetConfigurationParser(CoreConfig coreConfig, MemoryBus memoryBus) {
+        this.coreConfig = Objects.requireNonNull(coreConfig, "coreConfig");
+        this.memoryBus = Objects.requireNonNull(memoryBus, "memoryBus");
+        this.instructionParser = new InstructionParser(coreConfig);
+        this.instructionOptionParser = new InstructionSetOptionParser(coreConfig);
+        this.externalDeviceParser = new ExternalDeviceParser(coreConfig, memoryBus);
+        this.macroParser = new ConditionMacroParser(coreConfig);
+    }
 
     /**
      * Parses an instruction-set file and registers its instructions.
      *
-     * @param filePath path to the instruction-set XML file
+     * @param filePath       path to the instruction-set XML file
      * @param instructionSet target instruction set
      * @throws ConfigurationParseException if reading, migration, validation, or
-     *         registration fails
+     *                                     registration fails
      */
     public void parse(Path filePath, IInstructionSet instructionSet) {
         try (InputStream input = Files.newInputStream(filePath)) {
@@ -61,17 +80,22 @@ public final class InstructionSetConfigurationParser {
                 InstructionSetMigrator.storeMigratedDocument(document, filePath);
             }
 
-            CoreConfig.INSTRUCTIONS.clear();
+            coreConfig.clearInstructionSetState();
+            memoryBus.clear();
+            if (coreConfig.configuration().loadDefaultMacros()) {
+                loadDefaultMacros();
+            }
 
+            macroParser.parseConfig(document);
             instructionOptionParser.parseConfig(document);
             instructionParser.parseConfig(document);
             externalDeviceParser.parseConfig(document);
-            macroParser.parseConfig(document);
 
-            CoreConfig.INSTRUCTIONS.forEach(configInstruction -> {
+            List<ConfigInstruction> instructions = coreConfig.instructions();
+            instructions.forEach(configInstruction -> {
                 instructionSet.register(
                         configInstruction,
-                        CoreConfig.INSTRUCTION_PRECOMPILER.precompile(configInstruction)
+                        InstructionPrecompilerStage.instance().precompile(configInstruction)
                 );
             });
 
@@ -83,18 +107,31 @@ public final class InstructionSetConfigurationParser {
         }
     }
 
+    private void loadDefaultMacros() throws Exception {
+        try (InputStream input = ConfigurationXml.getResourceStream("core_condition_macros.jxml")) {
+            if (input == null) {
+                throw new ConfigurationParseException(
+                        "core_condition_macros.jxml is missing from internal resources"
+                );
+            }
+            Document document = ConfigurationXml.parseWithoutValidation(input);
+            ConfigurationXml.validateInstructionSet(document);
+            macroParser.parseConfig(document);
+        }
+    }
+
     /**
      * Registers a listener for instruction or instruction-option parsing events.
      *
-     * @param target a supported instruction parser target identifier
+     * @param target   a supported instruction parser target identifier
      * @param listener listener to register
      */
     public void addListenerToTarget(String target, IConfigEventListener listener) {
         LOGGER.trace("Registering listener {} to target {}", listener, target);
 
-        if (CoreConfigParser.PARSER_INSTRUCTIONS.equals(target)) {
+        if (PARSER_INSTRUCTIONS.equals(target)) {
             instructionParser.addListener(listener);
-        } else if (CoreConfigParser.PARSER_INSTRUCTION_OPTION.equals(target)) {
+        } else if (PARSER_INSTRUCTION_OPTION.equals(target)) {
             instructionOptionParser.addListener(listener);
         }
     }

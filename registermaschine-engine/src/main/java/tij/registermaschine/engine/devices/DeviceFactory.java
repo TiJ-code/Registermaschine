@@ -13,8 +13,8 @@ import java.util.List;
  * Factory responsible for constructing and initializing devices and their
  * memory mappings from configuration models.
  *
- * <p>This factory translates configuration objects into fully instantiated
- * runtime devices and registers them into the global {@link MemoryBus}.</p>
+     * <p>This factory translates configuration objects into fully instantiated
+     * runtime devices and registers them into the supplied {@link MemoryBus}.</p>
  *
  * <p>Each device is assigned a contiguous region in the global memory address
  * space. Memory mappings inside a device are resolved into absolute addresses
@@ -30,14 +30,10 @@ public final class DeviceFactory {
     private DeviceFactory() {}
 
     /**
-     * Creates and registers all devices defined in the configuration list.
-     *
-     * <p>Each device is assigned a sequential region in the global address space.
-     * After creation, devices are immediately registered with the {@link MemoryBus}.</p>
-     *
-     * @param configs list of device configurations to instantiate
+     * Creates devices in the supplied runtime's memory bus.
+     * Each device is assigned a sequential region in that bus's address space.
      */
-    public static void createDevices(List<ConfigDevice> configs) {
+    public static void createDevices(List<ConfigDevice> configs, MemoryBus memoryBus) {
         long currentAddress = 0;
 
         for (ConfigDevice config : configs) {
@@ -50,7 +46,7 @@ public final class DeviceFactory {
                 throw new OutOfMemoryException("Device size overflow detected for " + config.deviceHandler());
             }
 
-            MemoryBus.instance().registerDevice(
+            memoryBus.registerDevice(
                     device,
                     deviceStart,
                     deviceEnd

@@ -9,6 +9,7 @@ import tij.registermaschine.api.runtime.IExecutionContext;
 import tij.registermaschine.core.config.CoreConfiguration;
 import tij.registermaschine.core.registry.FactoryRegistry;
 import tij.registermaschine.engine.instructions.ConcreteInstructionSet;
+import tij.registermaschine.engine.memory.MemoryBus;
 import tij.registermaschine.engine.runtime.ConcreteExecutionContext;
 
 import java.nio.file.Path;
@@ -45,7 +46,7 @@ class RegistermaschineInstanceTest {
                     compiledSource[0] = source;
                     return program;
                 },
-                () -> new ConcreteExecutionContext(4, () -> 20),
+                () -> new ConcreteExecutionContext(4, () -> 20, new MemoryBus()),
                 () -> {}
         );
 
@@ -66,7 +67,7 @@ class RegistermaschineInstanceTest {
                 registries(),
                 new ConcreteInstructionSet(),
                 _ -> new EmptyCompiledProgram(),
-                () -> new ConcreteExecutionContext(2, () -> 10),
+                () -> new ConcreteExecutionContext(2, () -> 10, new MemoryBus()),
                 () -> {}
         );
 
@@ -89,7 +90,7 @@ class RegistermaschineInstanceTest {
                 registries(),
                 new ConcreteInstructionSet(),
                 _ -> new EmptyCompiledProgram(),
-                () -> new ConcreteExecutionContext(2, () -> 10),
+                () -> new ConcreteExecutionContext(2, () -> 10, new MemoryBus()),
                 closeCount::incrementAndGet
         );
 
@@ -125,7 +126,7 @@ class RegistermaschineInstanceTest {
                     }
                     return new EmptyCompiledProgram();
                 },
-                () -> new ConcreteExecutionContext(2, () -> 10),
+                () -> new ConcreteExecutionContext(2, () -> 10, new MemoryBus()),
                 closeCount::incrementAndGet
         );
 

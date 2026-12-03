@@ -11,7 +11,9 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.concurrent.BlockingQueue;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.function.IntSupplier;
 
@@ -43,8 +45,8 @@ import java.util.function.IntSupplier;
  * <p>This implementation is designed to be used together with {@link Executor},
  * which drives the instruction execution loop.</p>
  *
- * @since 1.0.0
  * @author TiJ
+ * @since 1.0.0
  */
 public final class ConcreteExecutionContext implements IExecutionContext {
     private static final ILogger LOGGER = LoggerFactory.getLogger(ConcreteExecutionContext.class);
@@ -54,13 +56,14 @@ public final class ConcreteExecutionContext implements IExecutionContext {
             FLAG_NEGATIVE = 0b0100,
             FLAG_OVERFLOW = 0b1000;
 
-    private static final byte FIRST_BYTE_BITMASK     = (byte) 0x000000FF,
-                              TOP_THREE_BYTE_BITMASK = (byte) 0xFFFFFF00;
+    private static final byte FIRST_BYTE_BITMASK = (byte) 0x000000FF,
+            TOP_THREE_BYTE_BITMASK = (byte) 0xFFFFFF00;
 
     private final BlockingQueue<Integer> inputQueue = new LinkedBlockingQueue<>();
+    private final Set<IExecutionContextListener> listeners = ConcurrentHashMap.newKeySet();
     private Runnable inputRequestCallback;
 
-    private final MemoryBus memoryBus = MemoryBus.instance();
+    private final MemoryBus memoryBus;
 
     private final int[] registers;
     private final IntSupplier maxJumps;
@@ -75,23 +78,33 @@ public final class ConcreteExecutionContext implements IExecutionContext {
     private volatile Integer lastOutput;
 
     /**
-     * Creates a new execution context with the specified register count and
-     * a dynamically supplied jump limit.
-     *
-     * <p>All registers, flags, and counters are initialised to zero.</p>
-     *
-     * @param registers the number of registers
-     * @param maxJumps supplies the current maximum jump count
+     * Creates a context bound to the memory bus owned by its runtime instance.
      */
-    public ConcreteExecutionContext(int registers, IntSupplier maxJumps) {
+    public ConcreteExecutionContext(int registers, IntSupplier maxJumps, MemoryBus memoryBus) {
         this.registers = new int[registers];
         this.dirtyRegisters = new boolean[registers];
         this.maxJumps = Objects.requireNonNull(maxJumps, "maxJumps");
+        this.memoryBus = Objects.requireNonNull(memoryBus, "memoryBus");
         this.programmeCounter = 0;
         this.exitCode = 0;
         this.flags = 0;
 
         LOGGER.trace("{} initialized with {} registers", getClass().getSimpleName(), registers);
+    }
+
+    @Override
+    public void addListener(IExecutionContextListener listener) {
+        Objects.requireNonNull(listener, "listener");
+        if (listeners.add(listener)) {
+            listener.setContext(this);
+        }
+    }
+
+    @Override
+    public void removeListener(IExecutionContextListener listener) {
+        if (listeners.remove(listener)) {
+            listener.setContext(null);
+        }
     }
 
     /**
@@ -257,7 +270,7 @@ public final class ConcreteExecutionContext implements IExecutionContext {
      * (negative, zero, overflow) are updated</p>
      *
      * @param negative whether the negative flag should be set
-     * @param zero whether the zero flag should be set
+     * @param zero     whether the zero flag should be set
      * @param overflow whether the overflow flag should be set
      */
     @Override
@@ -459,7 +472,7 @@ public final class ConcreteExecutionContext implements IExecutionContext {
      * memory-mapped device notifications.</p>
      *
      * @param address the memory address to write to
-     * @param value the byte value to store
+     * @param value   the byte value to store
      */
     @Override
     public void writeByte(long address, byte value) {
@@ -474,14 +487,14 @@ public final class ConcreteExecutionContext implements IExecutionContext {
      * will trigger {@code onAddressUpdated} events for registered listeners.</p>
      *
      * @param address the starting memory address
-     * @param value the integer value to store
+     * @param value   the integer value to store
      */
     @Override
     public void writeInt(long address, int value) {
         memoryBus.setInt(address, value);
         listeners.forEach(l -> {
             l.onMemoryWrite(address, (byte) ((value) & 0xFF));
-            l.onMemoryWrite(address + 1, (byte) ((value >>  8) & 0xFF));
+            l.onMemoryWrite(address + 1, (byte) ((value >> 8) & 0xFF));
             l.onMemoryWrite(address + 2, (byte) ((value >> 16) & 0xFF));
             l.onMemoryWrite(address + 3, (byte) ((value >> 24) & 0xFF));
         });

@@ -10,11 +10,9 @@ import tij.registermaschine.api.instructions.IInstructionSet;
 import tij.registermaschine.api.instructions.IStepHandler;
 import tij.registermaschine.api.runtime.IExecutionContext;
 import tij.registermaschine.core.CoreStartup;
-import tij.registermaschine.core.compilation.Pipeline;
-import tij.registermaschine.core.config.CoreConfig;
-import tij.registermaschine.core.config.CoreConfigParser;
+import tij.registermaschine.core.StartupOptions;
 import tij.registermaschine.core.config.CoreConfiguration;
-import tij.registermaschine.engine.instructions.ConcreteInstructionSet;
+import tij.registermaschine.core.config.CoreConfigurationLoader;
 import tij.registermaschine.engine.runtime.Executor;
 
 import java.io.IOException;
@@ -24,7 +22,6 @@ import java.nio.file.Path;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -44,7 +41,7 @@ class CoreRuntimeRegressionTest {
                 runtimeDirectory.resolve("instruction-set.jxml")
         );
 
-        CoreConfiguration configuration = CoreConfigParser.load(configurationFile);
+        CoreConfiguration configuration = new CoreConfigurationLoader().load(configurationFile);
         assertEquals(8, configuration.registers());
         assertEquals(255, configuration.maxJumps());
         assertEquals(
@@ -56,32 +53,30 @@ class CoreRuntimeRegressionTest {
                 configuration.loggerDirectory()
         );
 
-        CoreConfigParser.setCustomRootPath(runtimeDirectory);
-        CoreStartup.init();
+        StartupOptions options = StartupOptions.builder()
+                .configFile(configurationFile)
+                .instructionSetFile(instructionSetFile)
+                .build();
 
-        IInstructionSet instructionSet = new ConcreteInstructionSet();
-        CoreConfigParser.parseInstructionSet(
-                instructionSetFile.getFileName().toString(),
-                instructionSet
-        );
+        try (var runtime = CoreStartup.start(options)) {
+            IInstructionSet instructionSet = runtime.instructionSet();
+            assertTrue(instructionSet.contains("LOAD"));
+            assertTrue(instructionSet.contains(0));
 
-        assertTrue(instructionSet.contains("LOAD"));
-        assertTrue(instructionSet.contains(0));
+            ICompiledProgram program = runtime.compile("LOAD r0, #42");
+            assertEquals(1, program.size());
 
-        ICompiledProgram program = Pipeline.compile("LOAD r0, #42", instructionSet);
-        assertEquals(1, program.size());
+            IExecutionContext context = runtime.createExecutionContext();
+            new Executor(context, instructionSet, program).run();
 
-        IExecutionContext context = CoreConfig.createExecutionContext();
-        new Executor(context, instructionSet, program).run();
-
-        assertEquals(42, context.getRegister(0));
-        assertTrue(context.isHalted());
-        assertNotNull(CoreConfigParser.getInitializedConfiguration());
-        assertFalse(instructionSet.getInstructions().isEmpty());
-        assertThrows(
-                SyntaxErrorException.class,
-                () -> Pipeline.compile("UNKNOWN r0, #42", instructionSet)
-        );
+            assertEquals(42, context.getRegister(0));
+            assertTrue(context.isHalted());
+            assertFalse(instructionSet.getInstructions().isEmpty());
+            assertThrows(
+                    SyntaxErrorException.class,
+                    () -> runtime.compile("UNKNOWN r0, #42")
+            );
+        }
 
         copyExample(
                 "/examples/invalid-instruction-set.jxml",
@@ -89,10 +84,10 @@ class CoreRuntimeRegressionTest {
         );
         assertThrows(
                 ConfigurationParseException.class,
-                () -> CoreConfigParser.parseInstructionSet(
-                        "invalid-instruction-set.jxml",
-                        new ConcreteInstructionSet()
-                )
+                () -> CoreStartup.start(StartupOptions.builder()
+                        .configFile(configurationFile)
+                        .instructionSetFile(runtimeDirectory.resolve("invalid-instruction-set.jxml"))
+                        .build())
         );
     }
 
@@ -105,7 +100,7 @@ class CoreRuntimeRegressionTest {
 
         assertThrows(
                 ConfigurationParseException.class,
-                () -> CoreConfigParser.load(invalidConfiguration)
+                () -> new CoreConfigurationLoader().load(invalidConfiguration)
         );
     }
 

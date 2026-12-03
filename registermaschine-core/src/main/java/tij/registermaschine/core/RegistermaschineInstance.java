@@ -14,11 +14,11 @@ import java.util.function.Supplier;
 
 public class RegistermaschineInstance implements AutoCloseable {
     private final CoreConfiguration configuration;
-    private final ComponentRegistries componentRegistries;
-    private final IInstructionSet instructionSet;
-    private final SourceCompiler compiler;
-    private final Supplier<? extends IExecutionContext> executionContextFactory;
-    private final AutoCloseable ownedResources;
+    private ComponentRegistries componentRegistries;
+    private IInstructionSet instructionSet;
+    private SourceCompiler compiler;
+    private Supplier<? extends IExecutionContext> executionContextFactory;
+    private AutoCloseable ownedResources;
 
     private final ReentrantReadWriteLock lifecycleLock = new ReentrantReadWriteLock();
     private volatile boolean closed;
@@ -44,13 +44,25 @@ public class RegistermaschineInstance implements AutoCloseable {
     }
 
     public ComponentRegistries componentRegistries() {
-        ensureOpen();
-        return componentRegistries;
+        ReentrantReadWriteLock.ReadLock lock = lifecycleLock.readLock();
+        lock.lock();
+        try {
+            ensureOpen();
+            return componentRegistries;
+        } finally {
+            lock.unlock();
+        }
     }
 
     public IInstructionSet instructionSet() {
-        ensureOpen();
-        return instructionSet;
+        ReentrantReadWriteLock.ReadLock lock = lifecycleLock.readLock();
+        lock.lock();
+        try {
+            ensureOpen();
+            return instructionSet;
+        } finally {
+            lock.unlock();
+        }
     }
 
     public ICompiledProgram compile(String source) {
@@ -103,6 +115,12 @@ public class RegistermaschineInstance implements AutoCloseable {
                 throw new IllegalStateException(
                         "Failed to close Registermaschine runtime resources", e
                 );
+            } finally {
+                componentRegistries = null;
+                instructionSet = null;
+                compiler = null;
+                executionContextFactory = null;
+                ownedResources = null;
             }
         } finally {
             lock.unlock();

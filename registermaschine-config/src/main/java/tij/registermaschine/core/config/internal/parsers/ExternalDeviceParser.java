@@ -1,5 +1,9 @@
 package tij.registermaschine.core.config.internal.parsers;
 
+import org.w3c.dom.Document;
+import org.w3c.dom.Element;
+import org.w3c.dom.Node;
+import org.w3c.dom.NodeList;
 import tij.registermaschine.api.config.IConfigParser;
 import tij.registermaschine.api.config.model.ConfigDevice;
 import tij.registermaschine.api.config.model.ConfigMemoryMapping;
@@ -8,14 +12,12 @@ import tij.registermaschine.api.error.OutOfMemoryException;
 import tij.registermaschine.core.config.CoreConfig;
 import tij.registermaschine.core.config.internal.XmlConstants;
 import tij.registermaschine.engine.devices.DeviceFactory;
-import org.w3c.dom.Document;
-import org.w3c.dom.Element;
-import org.w3c.dom.Node;
-import org.w3c.dom.NodeList;
+import tij.registermaschine.engine.memory.MemoryBus;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 /**
  * Parser responsible for reading external device configuration from XML.
@@ -40,6 +42,14 @@ import java.util.Map;
  * @author TiJ
  */
 public final class ExternalDeviceParser implements IConfigParser {
+    private final CoreConfig coreConfig;
+    private final MemoryBus memoryBus;
+
+    public ExternalDeviceParser(CoreConfig coreConfig, MemoryBus memoryBus) {
+        this.coreConfig = Objects.requireNonNull(coreConfig, "coreConfig");
+        this.memoryBus = Objects.requireNonNull(memoryBus, "memoryBus");
+    }
+
     /**
      * Parses the external device configuration section from the XML document.
      *
@@ -54,11 +64,12 @@ public final class ExternalDeviceParser implements IConfigParser {
         if (root == null)
             return;
 
+        List<ConfigDevice> devices = coreConfig.externalDevices();
         for (Element deviceEl : childElements(root, XmlConstants.TAG_EXTERNAL_DEVICE)) {
-            CoreConfig.EXTERNAL_DEVICES.add(parseDevice(deviceEl));
+            devices.add(parseDevice(deviceEl));
         }
 
-        DeviceFactory.createDevices(CoreConfig.EXTERNAL_DEVICES);
+        DeviceFactory.createDevices(devices, memoryBus);
     }
 
     /**

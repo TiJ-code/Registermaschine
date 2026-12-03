@@ -20,6 +20,7 @@ import tij.registermaschine.engine.conditions.XorCondition;
 
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -34,27 +35,23 @@ import java.util.Set;
  *                          and instantiating classes via reflection.</li>
  * </ol>
  *
- * @since 1.0.0
  * @author TiJ
+ * @since 1.0.0
  */
 public final class ConditionBuilder {
     private static final ILogger LOGGER = LoggerFactory.getLogger(ConditionBuilder.class);
 
-    /**
-     * Private constructor to enforce static entry point usage
-     */
-    private ConditionBuilder() {}
+    private final Map<String, String> conditionMacros;
+
+    private ConditionBuilder(Map<String, String> conditionMacros) {
+        this.conditionMacros = conditionMacros;
+    }
 
     /**
-     * Entry point to create a condition from a string.
-     *
-     * @param conditionString The raw logic string (e.g., "FeatureA * !@MACRO_B")
-     * @return An executable {@link ICondition} or {@code null} if the input is empty.
-     * @throws ConditionParseException if the syntax is malformed
-     * @throws ClassInstantiationException if a referenced condition class cannot be loaded or instantiated
+     * Builds a condition using macros owned by one runtime configuration.
      */
-    public static ICondition build(String conditionString)
-           throws ConditionParseException, ClassInstantiationException {
+    public static ICondition build(String conditionString, Map<String, String> conditionMacros)
+            throws ConditionParseException, ClassInstantiationException {
         if (conditionString == null || conditionString.isEmpty())
             return null;
 
@@ -67,14 +64,15 @@ public final class ConditionBuilder {
         LOGGER.debug("Finished token parsing");
 
         LOGGER.debug("Building actual condition tree");
-        return new ConditionBuilder().buildCondition(syntaxTree);
+        return new ConditionBuilder(conditionMacros).buildCondition(syntaxTree);
     }
 
     /**
      * Overload for initial recursive call
+     *
      * @param node The root AST node
      * @return The built {@link ICondition}
-     * @throws ConditionParseException if the syntax is malformed
+     * @throws ConditionParseException     if the syntax is malformed
      * @throws ClassInstantiationException if a referenced condition class cannot be loaded or instantiated
      */
     private ICondition buildCondition(ConditionNode node)
@@ -86,24 +84,23 @@ public final class ConditionBuilder {
     /**
      * Recursively transform AST nodes into functional Condition objects.
      *
-     * @param node The current AST node being processed
+     * @param node           The current AST node being processed
      * @param expansionChain A set used to track macro resolutions and prevent infinite loop
      * @return The built {@link ICondition}
-     * @throws ConditionParseException if the syntax is malformed
+     * @throws ConditionParseException     if the syntax is malformed
      * @throws ClassInstantiationException if a referenced condition class cannot be loaded or instantiated
      */
     private ICondition buildCondition(ConditionNode node, Set<String> expansionChain)
             throws ConditionParseException, ClassInstantiationException {
         if (node instanceof MacroNode(String macroName)) {
             LOGGER.debug("Building macro condition");
-            String macroValue = CoreConfig.CONDITION_MACROS.get(macroName);
-
-            if (expansionChain.contains(macroValue)) {
-                throw new IllegalStateException("Circular macro dependency detected: " + expansionChain + " -> " + macroName);
-            }
+            String macroValue = conditionMacros.get(macroName);
 
             if (macroValue == null) {
                 throw new IllegalStateException("Unknown condition macro: " + macroName);
+            }
+            if (expansionChain.contains(macroName)) {
+                throw new IllegalStateException("Circular macro dependency detected: " + expansionChain + " -> " + macroName);
             }
 
             expansionChain.add(macroName);
@@ -149,30 +146,30 @@ public final class ConditionBuilder {
 
         if (node instanceof NotNode(ConditionNode inner)) {
             LOGGER.debug("Building unary NOT condition tree");
-            return new NotCondition(buildCondition(inner));
+            return new NotCondition(buildCondition(inner, expansionChain));
         }
 
         if (node instanceof OrNode(ConditionNode left, ConditionNode right)) {
             LOGGER.debug("Building binary OR condition tree");
             return new OrCondition(
-                    buildCondition(left),
-                    buildCondition(right)
+                    buildCondition(left, expansionChain),
+                    buildCondition(right, expansionChain)
             );
         }
 
         if (node instanceof XorNode(ConditionNode left, ConditionNode right)) {
             LOGGER.debug("Building binary XOR condition tree");
             return new XorCondition(
-                    buildCondition(left),
-                    buildCondition(right)
+                    buildCondition(left, expansionChain),
+                    buildCondition(right, expansionChain)
             );
         }
 
         if (node instanceof AndNode(ConditionNode left, ConditionNode right)) {
             LOGGER.debug("Building binary AND condition tree");
             return new AndCondition(
-                    buildCondition(left),
-                    buildCondition(right)
+                    buildCondition(left, expansionChain),
+                    buildCondition(right, expansionChain)
             );
         }
 

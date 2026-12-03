@@ -1,8 +1,5 @@
 package tij.registermaschine.api.runtime;
 
-import java.util.HashSet;
-import java.util.Set;
-
 /**
  * Represents the runtime state of a Registermaschine during program execution.
  *
@@ -19,8 +16,6 @@ import java.util.Set;
  * @author TiJ
  */
 public interface IExecutionContext {
-    Set<IExecutionContextListener> listeners = new HashSet<>();
-
     /**
      * Registers an execution context listener.
      *
@@ -29,10 +24,7 @@ public interface IExecutionContext {
      *
      * @param listener the listener to register
      */
-    default void addListener(IExecutionContextListener listener) {
-        listeners.add(listener);
-        listener.setContext(this);
-    }
+    void addListener(IExecutionContextListener listener);
 
     /**
      * Removes a previously registered execution context listener.
@@ -42,10 +34,7 @@ public interface IExecutionContext {
      *
      * @param listener the listener to remove
      */
-    default void removeListener(IExecutionContextListener listener) {
-        listeners.remove(listener);
-        listener.setContext(null);
-    }
+    void removeListener(IExecutionContextListener listener);
 
     /**
      * Returns the value stored in this specified register.

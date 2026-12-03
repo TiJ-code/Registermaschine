@@ -23,19 +23,15 @@ import java.util.List;
  * @author TiJ
  */
 public final class MemoryBus {
-    private static final MemoryBus INSTANCE = new MemoryBus();
-
     private final List<DeviceEntry> devices = new ArrayList<>();
 
-    private MemoryBus() {}
+    public MemoryBus() {}
 
     /**
-     * Returns the singleton instance of the memory bus.
-     *
-     * @return the global {@link MemoryBus} instance
+     * Removes all mappings owned by this bus.
      */
-    public static MemoryBus instance() {
-        return INSTANCE;
+    public void clear() {
+        devices.clear();
     }
 
     /**

@@ -50,7 +50,7 @@ public final class CoreConfigurationLoader {
         return loadDetailed(configurationFile).configuration();
     }
 
-    LoadedConfiguration loadDetailed(Path configurationFile) {
+    public LoadedConfiguration loadDetailed(Path configurationFile) {
         Objects.requireNonNull(configurationFile, "configurationFile");
 
         Path configPath = configurationFile.toAbsolutePath().normalize();
@@ -84,7 +84,8 @@ public final class CoreConfigurationLoader {
                     factories.get("compiler"),
                     factories.get("tokenFactory"),
                     factories.get("compiledInstructionFactory"),
-                    customValues
+                    customValues,
+                    loadMacros
             );
 
             return new LoadedConfiguration(configuration, document, loadMacros);
@@ -310,7 +311,7 @@ public final class CoreConfigurationLoader {
         return value;
     }
 
-    record LoadedConfiguration(
+    public record LoadedConfiguration(
             CoreConfiguration configuration,
             Document document,
             boolean loadMacros

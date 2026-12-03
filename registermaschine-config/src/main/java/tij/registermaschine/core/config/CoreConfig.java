@@ -1,126 +1,137 @@
 package tij.registermaschine.core.config;
 
 import tij.registermaschine.api.compilation.lexing.TokenType;
-import tij.registermaschine.api.compilation.pre.IPrecompilerStage;
 import tij.registermaschine.api.config.model.ConfigDevice;
 import tij.registermaschine.api.config.model.ConfigInstruction;
-import tij.registermaschine.api.instructions.ChainedInstruction;
 import tij.registermaschine.api.instructions.IStepHandlerRegistry;
-import tij.registermaschine.api.log.LogConfig;
-import tij.registermaschine.core.config.internal.compilation.InstructionPrecompilerStage;
-import tij.registermaschine.engine.instructions.ConcreteStepHandlerRegistry;
-import tij.registermaschine.engine.runtime.ConcreteExecutionContext;
+import tij.registermaschine.api.registry.ComponentRegistries;
 
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.HashMap;
-import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 /**
- * Core configuration constants and global settings for the Registermaschine.
+ * Core configuration constants and per-runtime mutable settings.
  *
  * <p>This class contains default values for registers, jump limits, label,
  * instruction lists, and token parsing regex patterns.</p>
- *
- * <p>All fields are static; this class cannot be instantiated.</p>
  *
  * @since 1.0.0
  * @author TiJ
  */
 public final class CoreConfig {
-    private CoreConfig() {}
-
     /**
      * Default component factory identifier used by the core configuration.
      */
     public static final String DEFAULT_COMPONENT_ID = "core:default";
+    public static final String CORE_IMPLEMENTATION_PREFIX = "core.";
+    public static final String CORE_CLASS_PATH_PREFIX = "tij.registermaschine.";
 
-    public static final LogConfig LOG = LogConfig.instance();
-
-    /**
-     * Prefix for core implementations in the system
-     */
-    public static final String  CORE_IMPLEMENTATION_PREFIX = "core.",
-                                CORE_CLASS_PATH_PREFIX = "dk.tij.registermaschine.";
-
-    /**
-     * Default number of general-purpose registers
-     */
-    public static volatile int REGISTERS = 8;
-    /**
-     * Maximum allowed jumps in a single execution before halting.
-     */
-    public static volatile int MAX_JUMPS = 255;
-    /**
-     * Whether label references are allowed in instructions.
-     */
-    public static volatile boolean ALLOW_LABELS = true;
-
-    /**
-     * Regular expressions for token parsing based on token type
-     */
-    public static final Map<TokenType, String> TOKEN_REGEX = Map.of(
+    private static final Map<TokenType, String> DEFAULT_TOKEN_REGEX = Map.of(
             TokenType.INSTRUCTION, "(?:[A-Z]+|[a-z]+)",
             TokenType.REGISTER, "r[0-9]+",
             TokenType.NUMBER, "#[0-9]+",
             TokenType.COMMENT, ";.*"
     );
 
-    /**
-     * Macro definitions for conditions, keyed by macro name
-     */
-    public static final Map<String, String> CONDITION_MACROS = new HashMap<>();
+    private final CoreConfiguration configuration;
+    private final ComponentRegistries componentRegistries;
+    private final IStepHandlerRegistry stepHandlerRegistry;
 
-    /**
-     * List of all configured instructions in the runtime
-     */
-    public static final List<ConfigInstruction> INSTRUCTIONS = new LinkedList<>();
+    private final Map<TokenType, String> tokenRegex = new EnumMap<>(DEFAULT_TOKEN_REGEX);
+    private final Map<String, String> conditionMacros = new HashMap<>();
+    private final List<ConfigInstruction> instructions = new ArrayList<>();
+    private final List<ConfigDevice> externalDevices = new ArrayList<>();
 
-    public static final List<ConfigDevice> EXTERNAL_DEVICES = new ArrayList<>();
+    private volatile boolean allowLabels = true;
 
-    /**
-     * Precompiler stage responsible for converting {@link ConfigInstruction}
-     * instances into {@link ChainedInstruction} objects.
-     *
-     * <p>This stage is used as part of a precompilation pipeline, to directly
-     * generate the executable representation of an instruction from its configuration.</p>
-     */
-    public static final IPrecompilerStage<ConfigInstruction, ChainedInstruction> INSTRUCTION_PRECOMPILER = InstructionPrecompilerStage.instance();
+    public CoreConfig(
+            CoreConfiguration configuration,
+            ComponentRegistries componentRegistries,
+            IStepHandlerRegistry stepHandlerRegistry
+    ) {
+        this.configuration = Objects.requireNonNull(configuration, "configuration");
+        this.componentRegistries = Objects.requireNonNull(componentRegistries, "componentRegistries");
+        this.stepHandlerRegistry = Objects.requireNonNull(stepHandlerRegistry, "stepHandlerRegistry");
+    }
 
-    public static volatile IStepHandlerRegistry STEP_HANDLER_REGISTRY = ConcreteStepHandlerRegistry.instance();
+    public CoreConfiguration configuration() {
+        return configuration;
+    }
 
-    /**
-     * Factory identifier for the default lexer used by the compilation pipeline.
-     */
-    public static volatile String LEXER_FACTORY = DEFAULT_COMPONENT_ID;
+    public ComponentRegistries componentRegistries() {
+        return componentRegistries;
+    }
 
-    /**
-     * Factory identifier for the default parser used by the compilation pipeline.
-     */
-    public static volatile String PARSER_FACTORY = DEFAULT_COMPONENT_ID;
+    public IStepHandlerRegistry stepHandlerRegistry() {
+        return stepHandlerRegistry;
+    }
 
-    /**
-     * Factory identifier for the default compiler used by the compilation pipeline.
-     */
-    public static volatile String COMPILER_FACTORY = DEFAULT_COMPONENT_ID;
+    public int registers() {
+        return configuration.registers();
+    }
 
-    /**
-     * Factory identifier for the default token factory used by the compilation pipeline.
-     */
-    public static volatile String TOKEN_FACTORY = DEFAULT_COMPONENT_ID;
+    public int maxJumps() {
+        return configuration.maxJumps();
+    }
 
-    /**
-     * Factory identifier for the default compiled-instruction factory used by the compilation pipeline.
-     */
-    public static volatile String COMPILED_INSTRUCTION_FACTORY = DEFAULT_COMPONENT_ID;
+    public boolean allowLabels() {
+        return allowLabels;
+    }
 
-    /**
-     * Creates a context using the configured register count and current jump limit.
-     *
-     * @return the configured execution context
-     */
-    public static ConcreteExecutionContext createExecutionContext() {
-        return new ConcreteExecutionContext(REGISTERS, () -> MAX_JUMPS);
+    public void setAllowLabels(boolean allowLabels) {
+        this.allowLabels = allowLabels;
+    }
+
+    public String tokenRegex(TokenType tokenType) {
+        return tokenRegex.get(tokenType);
+    }
+
+    public void setTokenRegex(TokenType tokenType, String regex) {
+        tokenRegex.put(
+                Objects.requireNonNull(tokenType, "tokenType"),
+                Objects.requireNonNull(regex, "regex")
+        );
+    }
+
+    public Map<String, String> conditionMacros() {
+        return conditionMacros;
+    }
+
+    public List<ConfigInstruction> instructions() {
+        return instructions;
+    }
+
+    public List<ConfigDevice> externalDevices() {
+        return externalDevices;
+    }
+
+    public String lexerFactory() {
+        return configuration.lexerFactory();
+    }
+
+    public String parserFactory() {
+        return configuration.parserFactory();
+    }
+
+    public String compilerFactory() {
+        return configuration.compilerFactory();
+    }
+
+    public String tokenFactory() {
+        return configuration.tokenFactory();
+    }
+
+    public String compiledInstructionFactory() {
+        return configuration.compiledInstructionFactory();
+    }
+
+    public void clearInstructionSetState() {
+        instructions.clear();
+        externalDevices.clear();
+        conditionMacros.clear();
     }
 }

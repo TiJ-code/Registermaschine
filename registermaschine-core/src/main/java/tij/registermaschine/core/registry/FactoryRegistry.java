@@ -64,4 +64,11 @@ public final class FactoryRegistry<T> implements IFactoryRegistry<T> {
 
         return instance;
     }
+
+    /**
+     * Removes all factories registered by the owning runtime.
+     */
+    public void clear() {
+        factories.clear();
+    }
 }
