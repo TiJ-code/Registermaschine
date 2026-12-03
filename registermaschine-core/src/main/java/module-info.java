@@ -35,8 +35,9 @@ import tij.registermaschine.api.instructions.IStepHandler;
  * </ol>
  *
  * <h2>Service Provider Interface (SPI)</h2>
- * The configuration system is designed for modularity. Use the {@code .api} packages
- * to implement custom logic that integrates with the central {@code CoreConfigParser}
+ * The configuration system is designed for modularity. Implement extensions using
+ * the {@code .api} packages and provide custom configuration parsers through
+ * {@code StartupOptions}.
  *
  * @uses IConfigParser
  * @author TiJ

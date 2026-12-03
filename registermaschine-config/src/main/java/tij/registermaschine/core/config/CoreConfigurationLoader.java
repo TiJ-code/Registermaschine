@@ -50,6 +50,14 @@ public final class CoreConfigurationLoader {
         return loadDetailed(configurationFile).configuration();
     }
 
+    /**
+     * Loads a configuration together with its parsed XML document and macro option.
+     *
+     * @param configurationFile path to the configuration file
+     * @return the immutable configuration, parsed document, and macro setting
+     * @throws NullPointerException if {@code configurationFile} is {@code null}
+     * @throws ConfigurationParseException if the file is missing, malformed, or invalid
+     */
     public LoadedConfiguration loadDetailed(Path configurationFile) {
         Objects.requireNonNull(configurationFile, "configurationFile");
 
@@ -311,6 +319,13 @@ public final class CoreConfigurationLoader {
         return value;
     }
 
+    /**
+     * Parsed configuration data retained for runtime initialization.
+     *
+     * @param configuration immutable settings parsed from the file
+     * @param document validated configuration document
+     * @param loadMacros whether built-in condition macros should be loaded
+     */
     public record LoadedConfiguration(
             CoreConfiguration configuration,
             Document document,

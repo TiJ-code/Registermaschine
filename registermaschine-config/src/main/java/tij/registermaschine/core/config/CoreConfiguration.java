@@ -41,6 +41,21 @@ public record CoreConfiguration(
         Map<String, String> customValues,
         boolean loadDefaultMacros
 ) {
+    /**
+     * Creates a configuration with default condition macros enabled.
+     *
+     * @param configurationFile path of the configuration file
+     * @param registers number of machine registers
+     * @param maxJumps maximum allowed jump count
+     * @param pluginDirectory directory containing plugin JARs
+     * @param loggerDirectory directory for logger output
+     * @param lexerFactory lexer factory ID
+     * @param parserFactory parser factory ID
+     * @param compilerFactory compiler factory ID
+     * @param tokenFactory token factory ID
+     * @param compiledInstructionFactory compiled-instruction factory ID
+     * @param customValues custom configuration values
+     */
     public CoreConfiguration(
             Path configurationFile,
             int registers,

@@ -15,8 +15,8 @@ import java.util.Objects;
 /**
  * Parses macro definitions for logical conditions from the configuration XML.
  *
- * <p>The parser looks for {@code <conditionMacro>} tags and populates the global
- * {@link CoreConfig#CONDITION_MACROS} map. These macros can later be referenced
+ * <p>The parser looks for {@code <conditionMacro>} tags and populates its runtime's
+ * {@link CoreConfig#conditionMacros()} map. These macros can later be referenced
  * in the {@link ConditionBuilder}
  * using the {@code @} symbol.</p>
  *
@@ -27,6 +27,7 @@ public final class ConditionMacroParser implements IConfigParser {
     private static final ILogger log = LoggerFactory.getLogger(ConditionMacroParser.class);
     private final CoreConfig coreConfig;
 
+    /** Creates a parser that writes macros into the supplied runtime state. */
     public ConditionMacroParser(CoreConfig coreConfig) {
         this.coreConfig = Objects.requireNonNull(coreConfig, "coreConfig");
     }

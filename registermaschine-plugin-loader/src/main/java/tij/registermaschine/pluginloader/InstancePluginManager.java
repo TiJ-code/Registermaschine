@@ -21,7 +21,12 @@ import java.util.Set;
 import java.util.jar.JarFile;
 
 /**
- * Discovers and manages plugins for one runtime instance.
+ * Discovers and manages plugin lifecycles for one runtime instance.
+ *
+ * <p>Discovery reads descriptor metadata only. Plugin classes are loaded only
+ * when their IDs are selected for the runtime.</p>
+ *
+ * @since 2.0.0
  */
 public final class InstancePluginManager implements AutoCloseable {
     private static final ILogger LOGGER = LoggerFactory.getLogger(InstancePluginManager.class);
@@ -31,6 +36,11 @@ public final class InstancePluginManager implements AutoCloseable {
 
     /**
      * Reads plugin descriptors without loading plugin classes.
+     *
+     * @param pluginDirectory directory to scan for plugin JARs
+     * @return discovered plugin descriptors in filename order
+     * @throws NullPointerException if {@code pluginDirectory} is {@code null}
+     * @throws IOException if the directory cannot be read or a descriptor is invalid
      */
     public List<PluginDescriptor> discover(Path pluginDirectory) throws IOException {
         Objects.requireNonNull(pluginDirectory, "pluginDirectory");
@@ -70,6 +80,15 @@ public final class InstancePluginManager implements AutoCloseable {
 
     /**
      * Loads and enables only plugins whose descriptor IDs are selected.
+     * Successfully loaded plugins are disabled in reverse load order when this manager closes.
+     *
+     * @param pluginDirectory directory containing plugin JARs
+     * @param selectedIds plugin IDs to load
+     * @param context runtime context supplied to each plugin
+     * @throws IOException if plugin discovery fails
+     * @throws IllegalArgumentException if a selected ID is unknown
+     * @throws IllegalStateException if this manager is closed, plugins were already loaded,
+     *         or a selected plugin cannot be started
      */
     public void loadSelected(
             Path pluginDirectory,
@@ -157,6 +176,7 @@ public final class InstancePluginManager implements AutoCloseable {
         }
     }
 
+    /** Disables loaded plugins and closes their classloaders in reverse order. */
     @Override
     public void close() throws IOException {
         if (closed) {

@@ -49,6 +49,13 @@ public final class ConditionBuilder {
 
     /**
      * Builds a condition using macros owned by one runtime configuration.
+     *
+     * @param conditionString condition expression, or {@code null} or empty for no condition
+     * @param conditionMacros macro definitions available to this condition
+     * @return the parsed condition, or {@code null} when the expression is empty
+     * @throws ConditionParseException if the expression is malformed
+     * @throws ClassInstantiationException if a condition implementation cannot be instantiated
+     * @throws IllegalStateException if a referenced macro is unknown or circular
      */
     public static ICondition build(String conditionString, Map<String, String> conditionMacros)
             throws ConditionParseException, ClassInstantiationException {

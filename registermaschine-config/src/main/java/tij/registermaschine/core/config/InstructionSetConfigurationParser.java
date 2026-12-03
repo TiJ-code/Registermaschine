@@ -36,7 +36,10 @@ import java.util.Objects;
  * @since 2.0.0
  */
 public final class InstructionSetConfigurationParser {
+    /** Listener target identifier for instruction parsing events. */
     public static final String PARSER_INSTRUCTIONS = InstructionParser.class.getName();
+
+    /** Listener target identifier for instruction-option parsing events. */
     public static final String PARSER_INSTRUCTION_OPTION = InstructionSetOptionParser.class.getName();
 
     /**
@@ -51,6 +54,12 @@ public final class InstructionSetConfigurationParser {
     private final IConfigParser externalDeviceParser;
     private final IConfigParser macroParser;
 
+    /**
+     * Creates a parser bound to one runtime's configuration and memory bus.
+     *
+     * @param coreConfig runtime-local configuration state
+     * @param memoryBus memory bus owned by the runtime
+     */
     public InstructionSetConfigurationParser(CoreConfig coreConfig, MemoryBus memoryBus) {
         this.coreConfig = Objects.requireNonNull(coreConfig, "coreConfig");
         this.memoryBus = Objects.requireNonNull(memoryBus, "memoryBus");

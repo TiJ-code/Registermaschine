@@ -6,18 +6,19 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Central memory bus responsible for managing the global address space.
+ * Memory bus responsible for managing one runtime's address space.
  *
  * <p>The {@link MemoryBus} acts as the memory management unit (MMU) of the
- * Registermaschine runtime. It maps global memory addresses to registered
+ * Registermaschine runtime. It maps addresses local to this bus to registered
  * devices and forwards all memory operations to the appropriate device.</p>
  *
- * <p>Each device occupies a continuous region in the global address space.
+ * <p>Each device occupies a continuous region in this bus's address space.
  * The bus performs address translation by converting global addresses into
  * device-local addresses before delegating operations.</p>
  *
  * <p>This implementation currently uses a linear search for address resolution
- * and therefore has O(n) lookup complexity.</p>
+ * and therefore has O(n) lookup complexity. Each runtime creates and owns its
+ * own bus.</p>
  *
  * @since 2.0.0
  * @author TiJ
@@ -25,6 +26,7 @@ import java.util.List;
 public final class MemoryBus {
     private final List<DeviceEntry> devices = new ArrayList<>();
 
+    /** Creates an empty memory bus. */
     public MemoryBus() {}
 
     /**
@@ -35,7 +37,7 @@ public final class MemoryBus {
     }
 
     /**
-     * Registers a device in the global memory address space.
+     * Registers a device in this bus's address space.
      *
      * <p>The device will be mapped to the address range
      * {@code [start, end]} (inclusive).</p>
@@ -49,7 +51,7 @@ public final class MemoryBus {
     }
 
     /**
-     * Writes a single byte to the specified global memory address.
+     * Writes a single byte to the specified address on this bus.
      *
      * <p>The bus resolves the target device and forwards the write
      * using a device-local address.</p>
@@ -64,7 +66,7 @@ public final class MemoryBus {
     }
 
     /**
-     * Writes a 32-bit integer (4 bytes) to the specified global memory address.
+     * Writes a 32-bit integer (4 bytes) to the specified address on this bus.
      *
      * <p>The value is forwarded to the target device, which defines the
      * actual byte layout (typically little-endian).</p>
@@ -79,7 +81,7 @@ public final class MemoryBus {
     }
 
     /**
-     * Reads a single byte from the specified global memory address.
+     * Reads a single byte from the specified address on this bus.
      *
      * <p>The bus resolves the correct device and translates the address
      * into the device-local address space.</p>
@@ -94,7 +96,7 @@ public final class MemoryBus {
     }
 
     /**
-     * Reads a 32-bit integer (4 bytes) from the specified global memory address.
+     * Reads a 32-bit integer (4 bytes) from the specified address on this bus.
      *
      * <p>The device determines the internal byte order used for reconstruction
      * of the integer value.</p>

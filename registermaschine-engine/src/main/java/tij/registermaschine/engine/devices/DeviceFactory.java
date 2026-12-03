@@ -13,10 +13,10 @@ import java.util.List;
  * Factory responsible for constructing and initializing devices and their
  * memory mappings from configuration models.
  *
-     * <p>This factory translates configuration objects into fully instantiated
-     * runtime devices and registers them into the supplied {@link MemoryBus}.</p>
+ * <p>This factory translates configuration objects into fully instantiated
+ * runtime devices and registers them into the supplied {@link MemoryBus}.</p>
  *
- * <p>Each device is assigned a contiguous region in the global memory address
+ * <p>Each device is assigned a contiguous region in the supplied bus's address
  * space. Memory mappings inside a device are resolved into absolute addresses
  * and attached to their respective device regions.</p>
  *
@@ -32,6 +32,10 @@ public final class DeviceFactory {
     /**
      * Creates devices in the supplied runtime's memory bus.
      * Each device is assigned a sequential region in that bus's address space.
+     *
+     * @param configs device configuration entries to instantiate
+     * @param memoryBus bus that receives the device mappings
+     * @throws OutOfMemoryException if a configured device or mapping exceeds its address space
      */
     public static void createDevices(List<ConfigDevice> configs, MemoryBus memoryBus) {
         long currentAddress = 0;
@@ -60,10 +64,10 @@ public final class DeviceFactory {
      * Creates a single device and attaches its memory mappings.
      *
      * <p>Memory mappings are translated from device-local offsets into absolute
-     * global addresses before being registered with the device.</p>
+     * addresses within the supplied memory bus before being registered with the device.</p>
      *
      * @param config the device configuration
-     * @param globalStartAddress the starting global memory address of the device
+     * @param globalStartAddress the starting address of the device within its memory bus
      * @return the fully initialized device instance
      */
     private static IDevice createDevice(ConfigDevice config, long globalStartAddress) {
@@ -108,7 +112,7 @@ public final class DeviceFactory {
      * {@code (long startAddress, long endAddress)}.</p>
      *
      * @param className fully qualified class name of the device implementation
-     * @param startAddress global start address of the device
+     * @param startAddress start address of the device within its memory bus
      * @param size size of the device in bytes
      * @return instantiated device
      * @throws RuntimeException if instantiation fails

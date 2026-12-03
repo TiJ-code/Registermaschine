@@ -79,6 +79,10 @@ public final class ConcreteExecutionContext implements IExecutionContext {
 
     /**
      * Creates a context bound to the memory bus owned by its runtime instance.
+     *
+     * @param registers number of registers to allocate
+     * @param maxJumps supplies the current maximum jump count
+     * @param memoryBus memory bus used for memory operations
      */
     public ConcreteExecutionContext(int registers, IntSupplier maxJumps, MemoryBus memoryBus) {
         this.registers = new int[registers];

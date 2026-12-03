@@ -13,6 +13,9 @@ import java.util.Objects;
 
 /**
  * Resources owned by one running Registermaschine instance.
+ *
+ * <p>Closing this object disables its plugins, clears its memory mappings, and
+ * releases the runtime's component factories.</p>
  */
 final class RuntimeResources implements AutoCloseable {
     private final ComponentRegistries registries;
@@ -20,20 +23,33 @@ final class RuntimeResources implements AutoCloseable {
     private final InstancePluginManager pluginManager = new InstancePluginManager();
     private boolean closed;
 
+    /**
+     * Creates a resource owner for the supplied runtime registries.
+     *
+     * @param registries component registries to clear when this resource owner closes
+     */
     RuntimeResources(ComponentRegistries registries) {
         this.registries = Objects.requireNonNull(registries, "registries");
     }
 
+    /** Returns this runtime's memory bus while the resources remain open. */
     MemoryBus memoryBus() {
         ensureOpen();
         return memoryBus;
     }
 
+    /** Returns this runtime's plugin lifecycle manager while resources remain open. */
     InstancePluginManager pluginManager() {
         ensureOpen();
         return pluginManager;
     }
 
+    /**
+     * Creates an execution context bound to this runtime's memory bus.
+     *
+     * @param config runtime configuration that supplies machine limits
+     * @return a fresh execution context
+     */
     ConcreteExecutionContext createExecutionContext(CoreConfig config) {
         ensureOpen();
         return new ConcreteExecutionContext(
@@ -43,6 +59,11 @@ final class RuntimeResources implements AutoCloseable {
         );
     }
 
+    /**
+     * Disables plugins and clears runtime-owned memory and factories.
+     *
+     * @throws Exception if a plugin or other owned resource fails to close
+     */
     @Override
     public void close() throws Exception {
         if (closed) {

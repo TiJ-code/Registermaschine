@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<patch version="1">
+    <topic name="default">
+        <component ref="core">
+            <category name="additions">
+                <entry>CoreStartup.start(StartupOptions) for constructing independent runtime instances with runtime-owned registries, compilation, execution contexts, memory, and plugins</entry>
+                <entry>StartupOptions for selecting configuration and instruction-set files, plugin IDs, and post-configuration parsers</entry>
+                <entry>Plugin descriptor discovery that reads metadata without loading plugin classes, followed by loading only selected plugins</entry>
+            </category>
+            <category name="refactorings">
+                <entry>configuration parsing, compilation, plugin lifecycle, and execution state to use per-runtime objects instead of mutable process-wide state</entry>
+            </category>
+            <category name="removals">
+                <breaking severity="major">
+                    <entry>the static CoreConfig, CoreConfigParser, CoreStartup, and Pipeline runtime compatibility APIs; callers must create and close an explicit RegistermaschineInstance</entry>
+                    <entry>the MemoryBus singleton and implicit-memory-bus execution-context and device-factory constructors; callers must supply runtime-owned memory buses</entry>
+                </breaking>
+            </category>
+        </component>
+    </topic>
+</patch>

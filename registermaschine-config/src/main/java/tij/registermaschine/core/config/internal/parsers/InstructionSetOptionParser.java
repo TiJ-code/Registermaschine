@@ -12,7 +12,7 @@ import tij.registermaschine.core.config.internal.XmlConstants;
 import java.util.Objects;
 
 /**
- * Parses global instruction set options from the XML configuration.
+ * Parses instruction-set options into runtime-local configuration.
  *
  * <p>This parser processes {@code <option>} elements defined in the instruction
  * set file and applies their values to {@link CoreConfig}.</p>
@@ -32,6 +32,7 @@ public final class InstructionSetOptionParser implements IConfigParser {
     private static final ILogger log = LoggerFactory.getLogger(InstructionSetOptionParser.class);
     private final CoreConfig coreConfig;
 
+    /** Creates a parser that applies options to the supplied runtime state. */
     public InstructionSetOptionParser(CoreConfig coreConfig) {
         this.coreConfig = Objects.requireNonNull(coreConfig, "coreConfig");
     }

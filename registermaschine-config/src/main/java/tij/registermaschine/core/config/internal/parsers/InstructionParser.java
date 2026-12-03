@@ -27,7 +27,7 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * The primary parser for defining the machine's instruction set and global options.
+ * Parser for defining one runtime's instruction set.
  *
  * <p>This class performs three major tasks:</p>
  * <ol>
@@ -43,6 +43,7 @@ public final class InstructionParser implements IConfigParser {
     private static final ILogger log = LoggerFactory.getLogger(InstructionParser.class);
     private final CoreConfig coreConfig;
 
+    /** Creates an instruction parser bound to the supplied runtime state. */
     public InstructionParser(CoreConfig coreConfig) {
         this.coreConfig = Objects.requireNonNull(coreConfig, "coreConfig");
     }

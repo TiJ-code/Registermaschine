@@ -27,7 +27,7 @@ import java.util.Objects;
  * for each compilation and may otherwise be shared concurrently.
  *
  * @author TiJ
- * @since 1.0.0
+ * @since 2.0.0
  */
 public final class Pipeline {
     /**
@@ -41,6 +41,11 @@ public final class Pipeline {
 
     /**
      * Creates an isolated pipeline for one runtime instance.
+     *
+     * @param registries runtime-owned component registries
+     * @param selection factory IDs selected for compilation
+     * @param instructionSet parsed instruction set used by this pipeline
+     * @throws NullPointerException if any argument is {@code null}
      */
     public Pipeline(
             ComponentRegistries registries,
@@ -54,13 +59,24 @@ public final class Pipeline {
 
     /**
      * Compiles source using this pipeline's instance-owned registries and instruction set.
+     *
+     * @param sourceCode source code to compile
+     * @return the compiled program
+     * @throws SyntaxErrorException if the source cannot be parsed
+     * @throws DefectPipelineException if a selected component cannot be created
      */
     public ICompiledProgram compileConfigured(String sourceCode)
             throws SyntaxErrorException, DefectPipelineException {
         return tokenize(sourceCode).parse().compile();
     }
 
-    /** Tokenizes source code with this pipeline's selected components. */
+    /**
+     * Tokenizes source code with this pipeline's selected components.
+     *
+     * @param sourceCode source code to tokenize
+     * @return a token stage that retains this pipeline's runtime dependencies
+     * @throws DefectPipelineException if a selected lexer or token factory cannot be created
+     */
     public TokenStage tokenize(String sourceCode) {
         return tokenize(sourceCode, instructionSet, selection, registries);
     }

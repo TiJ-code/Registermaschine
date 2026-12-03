@@ -27,7 +27,7 @@ import java.util.Objects;
  * {@link ConfigMemoryMapping} models.</p>
  *
  * <p>After parsing, all devices are immediately instantiated and registered
- * via {@link DeviceFactory} into the global memory system.</p>
+ * via {@link DeviceFactory} into the runtime-owned memory bus.</p>
  *
  * <p>The parser also performs validation such as:
  * <ul>
@@ -45,6 +45,12 @@ public final class ExternalDeviceParser implements IConfigParser {
     private final CoreConfig coreConfig;
     private final MemoryBus memoryBus;
 
+    /**
+     * Creates a device parser bound to one runtime's configuration and memory bus.
+     *
+     * @param coreConfig runtime-local configuration state
+     * @param memoryBus memory bus owned by the runtime
+     */
     public ExternalDeviceParser(CoreConfig coreConfig, MemoryBus memoryBus) {
         this.coreConfig = Objects.requireNonNull(coreConfig, "coreConfig");
         this.memoryBus = Objects.requireNonNull(memoryBus, "memoryBus");

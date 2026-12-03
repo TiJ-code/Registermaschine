@@ -10,10 +10,8 @@ import java.util.function.Function;
 /**
  * Registry for {@link IStepHandler} instances.
  *
- * <p>This class manages a thread-safe mapping from step handler classes and
- * their singleton instances. It ensures that only one instance of a handler
- * exists per class, avoiding unnecessary object creation during instruction
- * execution.</p>
+ * <p>This class manages a thread-safe mapping from step handler classes to
+ * instances. Each registry caches at most one handler instance per class.</p>
  *
  * <p>Typical usage includes registering custom step handlers, retrieving
  * existing handlers, or lazily creating a handler if it does not exist.</p>
@@ -27,6 +25,7 @@ public final class ConcreteStepHandlerRegistry implements IStepHandlerRegistry {
      */
     private final Map<Class<? extends IStepHandler>, IStepHandler> REGISTRY = new ConcurrentHashMap<>();
 
+    /** Creates an empty handler registry. */
     public ConcreteStepHandlerRegistry() {}
 
     /**

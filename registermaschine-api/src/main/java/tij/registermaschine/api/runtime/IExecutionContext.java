@@ -9,8 +9,9 @@ package tij.registermaschine.api.runtime;
  * <p>Instruction implementations modify machine state through this interface,
  * while external systems (executor, UI, debugger) can observe or snapshot state.</p>
  *
- * <p>Listeners can register via {@link IExecutionContextListener} to observe
- * execution events.</p>
+ * <p>Listeners are registered on an individual context via
+ * {@link #addListener(IExecutionContextListener)} and observe only that
+ * context's execution events.</p>
  *
  * @since 1.0.0
  * @author TiJ

@@ -26,7 +26,12 @@ import java.nio.file.Path;
 import java.util.Objects;
 
 /**
- * Starts an isolated core runtime from configuration and selected plugins.
+ * Starts isolated Registermaschine runtimes from configuration and selected plugins.
+ *
+ * <p>Each call to {@link #start(StartupOptions)} creates fresh runtime state; callers
+ * must close the returned instance when it is no longer needed.</p>
+ *
+ * @since 2.0.0
  */
 public final class CoreStartup {
     private static final ILogger LOGGER = LoggerFactory.getLogger(CoreStartup.class);
@@ -34,6 +39,17 @@ public final class CoreStartup {
     private CoreStartup() {
     }
 
+    /**
+     * Loads configuration, selected plugins, and the instruction set into a new runtime.
+     *
+     * @param options file paths, plugin selection, and configuration parsers for this run
+     * @return a fully initialized, independently owned runtime
+     * @throws NullPointerException if {@code options} is {@code null}
+     * @throws ConfigurationParseException if configuration loading or instruction-set
+     *         parsing fails
+     * @throws IllegalArgumentException if a selected plugin ID is unknown
+     * @throws IllegalStateException if a plugin cannot be started or runtime initialization fails
+     */
     public static RegistermaschineInstance start(StartupOptions options) {
         Objects.requireNonNull(options, "options");
 

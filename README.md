@@ -102,7 +102,7 @@ Source → Tokens → AST → Compiled Program
 - `ConcreteExecutionContext`
 - `Executor`
 
-Create a context with `CoreConfig.createExecutionContext()` to use core's configured register count and jump limit, or construct it directly with a register count and jump-limit supplier. Direct users of the old `core.runtime` classes must update their imports to `tij.registermaschine.engine.runtime`. Conditions, devices, instruction implementations, and memory implementations also moved from `core` to corresponding `tij.registermaschine.engine` packages.
+Create execution contexts through the owning `RegistermaschineInstance`; the runtime applies that instance's configured register count, jump limit, and memory bus. Direct users of the old `core.runtime` classes must update their imports to `tij.registermaschine.engine.runtime`. Conditions, devices, instruction implementations, and memory implementations also moved from `core` to corresponding `tij.registermaschine.engine` packages.
 
 Provides:
 - register-based execution
@@ -143,12 +143,33 @@ Used for:
 XML-based system (`.jxml`)
 
 Configuration lives in the `config` module; its public package remains
-`tij.registermaschine.core.config`. Use `CoreStartup.init()` from core to initialize
-configuration and load plugins. `CoreConfigParser.init()` now initializes configuration
-only and no longer starts plugins. The `onlyInternal` initialization option has been
-removed; initialization uses the user-editable configuration with bundled defaults.
+`tij.registermaschine.core.config`. Prefer `CoreStartup.start(StartupOptions)` for
+independent runtimes. Each call creates fresh registries, an instruction set, plugin
+lifecycle manager, and memory bus; closing the returned `RegistermaschineInstance`
+disables its plugins and releases those resources. Startup and execution are instance-based;
+there is no process-wide default runtime. Configuration is read from the supplied file,
+with bundled defaults applied by the configuration loader.
 
-- `CoreConfigParser`
+```java
+StartupOptions options = StartupOptions.builder()
+        .configFile(Path.of("configuration.jxml"))
+        .instructionSetFile(Path.of("instruction-set.jxml"))
+        .enabledPluginIds(Set.of("example-plugin.jar"))
+        .build();
+
+try (RegistermaschineInstance runtime = CoreStartup.start(options)) {
+    ICompiledProgram program = runtime.compile("...");
+    IExecutionContext context = runtime.createExecutionContext();
+    new Executor(context, runtime.instructionSet(), program).run();
+}
+```
+
+`InstancePluginManager.discover(pluginDirectory)` reads plugin metadata without
+loading plugin classes. A plugin ID is its JAR filename; persist the selected IDs in
+the workspace/profile and pass a new selection to the next `CoreStartup.start` call.
+Changing that selection does not affect already-running instances.
+
+- `CoreConfigurationLoader`
 - instruction definitions
 - operand definitions
 - condition macros

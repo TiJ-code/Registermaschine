@@ -12,6 +12,15 @@ import java.util.Objects;
 import java.util.concurrent.locks.ReentrantReadWriteLock;
 import java.util.function.Supplier;
 
+/**
+ * A running, independently configured Registermaschine runtime.
+ *
+ * <p>The instance owns its configuration, component registries, instruction set,
+ * compilation pipeline, execution-context factory, plugins, and memory bus. Close
+ * it when finished to disable plugins and release those resources.</p>
+ *
+ * @since 2.0.0
+ */
 public class RegistermaschineInstance implements AutoCloseable {
     private final CoreConfiguration configuration;
     private ComponentRegistries componentRegistries;
@@ -23,6 +32,16 @@ public class RegistermaschineInstance implements AutoCloseable {
     private final ReentrantReadWriteLock lifecycleLock = new ReentrantReadWriteLock();
     private volatile boolean closed;
 
+    /**
+     * Creates a runtime wrapper around its initialized services and resources.
+     *
+     * @param configuration immutable settings loaded for this runtime
+     * @param componentRegistries runtime-owned component registries
+     * @param instructionSet parsed instruction set
+     * @param compiler source compiler using this runtime's pipeline
+     * @param executionContextFactory factory for runtime-bound contexts
+     * @param ownedResources resources released when this instance closes
+     */
     RegistermaschineInstance(
             CoreConfiguration configuration,
             ComponentRegistries componentRegistries,
@@ -39,10 +58,16 @@ public class RegistermaschineInstance implements AutoCloseable {
         this.ownedResources = Objects.requireNonNull(ownedResources, "ownedResources");
     }
 
+    /** Returns the immutable configuration loaded for this runtime. */
     public CoreConfiguration configuration() {
         return configuration;
     }
 
+    /**
+     * Returns this runtime's component registries.
+     *
+     * @throws IllegalStateException if this instance is closed
+     */
     public ComponentRegistries componentRegistries() {
         ReentrantReadWriteLock.ReadLock lock = lifecycleLock.readLock();
         lock.lock();
@@ -54,6 +79,11 @@ public class RegistermaschineInstance implements AutoCloseable {
         }
     }
 
+    /**
+     * Returns this runtime's parsed instruction set.
+     *
+     * @throws IllegalStateException if this instance is closed
+     */
     public IInstructionSet instructionSet() {
         ReentrantReadWriteLock.ReadLock lock = lifecycleLock.readLock();
         lock.lock();
@@ -65,6 +95,16 @@ public class RegistermaschineInstance implements AutoCloseable {
         }
     }
 
+    /**
+     * Compiles source using this runtime's configured pipeline.
+     *
+     * @param source source text to compile
+     * @return the compiled program
+     * @throws NullPointerException if {@code source} is {@code null}
+     * @throws IllegalStateException if this instance is closed
+     * @throws SyntaxErrorException if the source cannot be parsed
+     * @throws DefectPipelineException if a compilation component cannot be created
+     */
     public ICompiledProgram compile(String source) {
         Objects.requireNonNull(source, "source");
 
@@ -78,6 +118,12 @@ public class RegistermaschineInstance implements AutoCloseable {
         }
     }
 
+    /**
+     * Creates a fresh execution context using this runtime's machine limits and memory bus.
+     *
+     * @return a new execution context
+     * @throws IllegalStateException if this instance is closed
+     */
     public IExecutionContext createExecutionContext() {
         ReentrantReadWriteLock.ReadLock lock = lifecycleLock.readLock();
         lock.lock();
@@ -92,10 +138,16 @@ public class RegistermaschineInstance implements AutoCloseable {
         }
     }
 
+    /** Returns whether this runtime has been closed. */
     public boolean isClosed() {
         return closed;
     }
 
+    /**
+     * Closes this runtime and releases its owned resources. Repeated calls have no effect.
+     *
+     * @throws IllegalStateException if an owned resource fails to close
+     */
     @Override
     public void close() {
         ReentrantReadWriteLock.WriteLock lock = lifecycleLock.writeLock();
@@ -133,6 +185,7 @@ public class RegistermaschineInstance implements AutoCloseable {
         }
     }
 
+    /** Compiler callback bound to this instance's pipeline. */
     @FunctionalInterface
     interface SourceCompiler {
         ICompiledProgram compile(String source) throws SyntaxErrorException, DefectPipelineException;
